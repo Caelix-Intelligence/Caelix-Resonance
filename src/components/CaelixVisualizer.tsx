@@ -32,7 +32,8 @@ async function fetchLottieAnimationData(path: string): Promise<any | null> {
     return animationDataCache.get(path);
   }
   try {
-    const res = await fetch(path);
+    const resolvedPath = path.startsWith('/') ? `${import.meta.env.BASE_URL}${path.slice(1)}` : path;
+    const res = await fetch(resolvedPath);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const rawData = await res.json();
     const sanitized = sanitizeLottieData(rawData);

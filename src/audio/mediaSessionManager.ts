@@ -29,7 +29,7 @@ export function setupMediaSession(
       album: 'Caelix Resonance: Adaptive Neuro-Soundscapes',
       artwork: [
         {
-          src: '/icon.svg',
+          src: `${import.meta.env.BASE_URL}icon.svg`,
           sizes: '512x512',
           type: 'image/svg+xml',
         },

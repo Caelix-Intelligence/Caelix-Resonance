@@ -1483,7 +1483,7 @@ export default function App() {
           </button>
           <span className="opacity-40">•</span>
           <a
-            href="/privacy.html"
+            href="./privacy.html"
             target="_blank"
             rel="noopener noreferrer"
             className={`underline underline-offset-2 transition ${

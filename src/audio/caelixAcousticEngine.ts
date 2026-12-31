@@ -1794,7 +1794,7 @@ export class CaelixAcousticEngine {
     try {
       let buffer = this.cueAudioCache.get(cueName);
       if (!buffer) {
-        const res = await fetch(`/caelix/audio/${cueName}.m4a`);
+        const res = await fetch(`${import.meta.env.BASE_URL}caelix/audio/${cueName}.m4a`);
         if (!res.ok) {
           this.triggerFmChime(528, 2.0);
           return;

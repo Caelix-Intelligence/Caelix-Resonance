@@ -51,7 +51,7 @@ export const AppInfoDisclaimerModal: React.FC<AppInfoDisclaimerModalProps> = ({
   if (!isOpen) return null;
 
   const privacyPolicyUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}/privacy.html` : '/privacy.html';
+    typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname.replace(/\/[^/]*$/, '/')}privacy.html` : './privacy.html';
 
   const handleCheckUpdate = () => {
     setIsCheckingUpdate(true);
@@ -174,7 +174,7 @@ export const AppInfoDisclaimerModal: React.FC<AppInfoDisclaimerModalProps> = ({
                 </div>
               </div>
               <a
-                href="/privacy.html"
+                href="./privacy.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0 shadow-xs"

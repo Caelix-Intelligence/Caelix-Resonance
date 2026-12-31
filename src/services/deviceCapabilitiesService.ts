@@ -114,8 +114,8 @@ export class DeviceCapabilitiesService {
       try {
         new Notification(title, {
           body,
-          icon: '/icon.svg',
-          badge: '/icon.svg',
+          icon: `${import.meta.env.BASE_URL}icon.svg`,
+          badge: `${import.meta.env.BASE_URL}icon.svg`,
           tag: 'caelix-shift-reminder',
         });
       } catch (e) {

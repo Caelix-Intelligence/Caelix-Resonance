@@ -236,7 +236,7 @@ export class CaelixAlbumPackService {
       return this.manifestCache.get(albumId)!;
     }
     try {
-      const res = await fetch(`/caelix/albums/${albumId}/manifest.json`);
+      const res = await fetch(`${import.meta.env.BASE_URL}caelix/albums/${albumId}/manifest.json`);
       if (!res.ok) return null;
       const data: CaelixManifest = await res.json();
       this.manifestCache.set(albumId, data);
@@ -258,7 +258,7 @@ export class CaelixAlbumPackService {
 
     const loadPromise = (async () => {
       try {
-        const url = `/caelix/albums/${albumId}/audio/assets2.opus`;
+        const url = `${import.meta.env.BASE_URL}caelix/albums/${albumId}/audio/assets2.opus`;
         const res = await fetch(url);
         if (!res.ok) {
           console.warn(`Stem file not found for ${albumId}`);
