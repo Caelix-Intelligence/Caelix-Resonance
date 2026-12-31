@@ -1,0 +1,599 @@
+          {step === 'video' && (
+            <div className="space-y-4 animate-in fade-in duration-200">
+              {/* Header Bar within Video Step */}
+              <div className="flex items-center justify-between pb-1 border-b border-zinc-800/80">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-mono text-[10px] font-bold">
+                    De Tussenvoorziening
+                  </span>
+                  <span className="text-xs font-bold text-zinc-200">
+                    Introductie & Welkom door Pascal van Wijk
+                  </span>
+                </div>
+
+                {/* Tab Switcher: YouTube Channel first */}
+                <div className="flex rounded-xl p-1 bg-zinc-900 border border-zinc-800 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopVideoSpeech();
+                      setVideoTab('youtube');
+                    }}
+                    className={`px-3 py-1 rounded-lg flex items-center gap-1.5 transition ${
+                      videoTab === 'youtube'
+                        ? 'bg-red-600 text-white font-bold shadow-sm'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <Youtube className="w-3.5 h-3.5" />
+                    <span>YouTube Kanaal</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVideoTab('interactive');
+                      speakSlide(videoSlideIndex);
+                    }}
+                    className={`px-3 py-1 rounded-lg flex items-center gap-1.5 transition ${
+                      videoTab === 'interactive'
+                        ? 'bg-emerald-500 text-zinc-950 font-bold shadow-sm'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Interactief (Stem)</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* TAB 1: INTERACTIVE ANIMATED CINEMATIC WALKTHROUGH */}
+              {videoTab === 'interactive' && (
+                <div className="space-y-3">
+                  {/* Video Screen / Canvas Viewport */}
+                  <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-950 shadow-inner flex flex-col justify-between p-4 sm:p-6">
+                    {/* Background Ambient Gradient Animation */}
+                    <div
+                      className={`absolute inset-0 opacity-20 bg-gradient-to-br ${INTRO_SLIDES[videoSlideIndex].accentColor} transition-all duration-700 pointer-events-none`}
+                    />
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0)_0%,rgba(0,0,0,0.85)_100%)] pointer-events-none" />
+
+                    {/* Top Overlay Badge & Chapter indicator */}
+                    <div className="relative z-10 flex items-center justify-between">
+                      <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-zinc-700 text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
+                        <Film className="w-3 h-3" />
+                        {INTRO_SLIDES[videoSlideIndex].chapterBadge}
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsVideoMuted(!isVideoMuted);
+                            if (!isVideoMuted) {
+                              if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                                window.speechSynthesis.cancel();
+                              }
+                              if (synthDroneRef.current) synthDroneRef.current.gain.value = 0;
+                            } else {
+                              speakSlide(videoSlideIndex);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg bg-black/60 border border-zinc-700 text-zinc-300 hover:text-white transition text-xs"
+                          title={isVideoMuted ? 'Geluid aanzetten' : 'Geluid dempen'}
+                        >
+                          {isVideoMuted ? (
+                            <VolumeX className="w-3.5 h-3.5 text-red-400" />
+                          ) : (
+                            <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Center Content: Animated UI Graphics based on current slide */}
+                    <div className="relative z-10 flex flex-col items-center text-center my-auto py-1">
+                      {INTRO_SLIDES[videoSlideIndex].visualType === 'founder' && (
+                        <div className="mb-2 flex flex-col items-center animate-in fade-in zoom-in duration-300">
+                          <div className="relative">
+                            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 border-indigo-500/60 bg-gradient-to-tr from-indigo-900 to-violet-950 p-1 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                              <UserCheck className="w-7 h-7 sm:w-8 sm:h-8 text-indigo-300" />
+                            </div>
+                            <span className="absolute bottom-0 right-0 p-0.5 rounded-full bg-emerald-500 text-black border border-zinc-950">
+                              <CheckCircle2 className="w-3 h-3" />
+                            </span>
+                          </div>
+                          <span className="text-[9px] tracking-widest uppercase font-mono text-indigo-400 mt-1.5">
+                            Caelix Intelligence
+                          </span>
+                        </div>
+                      )}
+
+                      {INTRO_SLIDES[videoSlideIndex].visualType === 'why_tussenvoorziening' && (
+                        <div className="mb-2 flex items-center justify-center gap-2.5 animate-in fade-in zoom-in duration-300">
+                          <div className="p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 shadow-lg">
+                            <HeartHandshake className="w-6 h-6" />
+                          </div>
+                          <div className="text-left">
+                            <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 block w-fit">
+                              Utrecht & Regio
+                            </span>
+                            <p className="text-[11px] font-semibold text-zinc-200 mt-0.5">
+                              Opvang • Huiskamers • Woonbegeleiding • Nachtdienst
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {INTRO_SLIDES[videoSlideIndex].visualType === 'app_showcase' && (
+                        <div className="mb-2 flex items-center justify-center gap-2 animate-in fade-in zoom-in duration-300">
+                          <div className="px-2.5 py-1.5 rounded-xl bg-zinc-900/80 border border-cyan-500/40 text-cyan-300 text-[10px] flex items-center gap-1">
+                            <Volume2 className="w-3.5 h-3.5" />
+                            <span>Binaural Beats</span>
+                          </div>
+                          <div className="px-2.5 py-1.5 rounded-xl bg-zinc-900/80 border border-indigo-500/40 text-indigo-300 text-[10px] flex items-center gap-1">
+                            <Compass className="w-3.5 h-3.5" />
+                            <span>24-Uurs Circadiaan</span>
+                          </div>
+                          <div className="px-2.5 py-1.5 rounded-xl bg-zinc-900/80 border border-emerald-500/40 text-emerald-300 text-[10px] flex items-center gap-1">
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>4-7-8 Ademhaling</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {INTRO_SLIDES[videoSlideIndex].visualType === 'privacy_security' && (
+                        <div className="mb-2 flex flex-col items-center animate-in fade-in zoom-in duration-300">
+                          <div className="w-12 h-12 rounded-xl bg-emerald-950/70 border border-emerald-500/50 flex items-center justify-center text-emerald-400 shadow-lg">
+                            <ShieldCheck className="w-7 h-7" />
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-1.5 text-[9px] font-mono text-emerald-300">
+                            <Lock className="w-3 h-3" />
+                            <span>Zero Cloud Tracking • 100% Offline Opslag</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {INTRO_SLIDES[videoSlideIndex].visualType === 'ready' && (
+                        <div className="mb-2 flex items-center justify-center gap-2 animate-in fade-in zoom-in duration-300">
+                          <div className="w-10 h-10 rounded-full bg-emerald-500 text-black flex items-center justify-center shadow-lg">
+                            <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
+                          </div>
+                        </div>
+                      )}
+
+                      <h3 className="text-sm sm:text-base font-bold tracking-tight text-white max-w-md">
+                        {INTRO_SLIDES[videoSlideIndex].title}
+                      </h3>
+                      <p className="text-[11px] sm:text-xs text-zinc-300 max-w-md mt-0.5 font-medium">
+                        {INTRO_SLIDES[videoSlideIndex].subtitle}
+                      </p>
+                    </div>
+
+                    {/* Bottom Subtitles & Equalizer */}
+                    <div className="relative z-10 w-full">
+                      <div className="bg-black/75 backdrop-blur-md border border-zinc-800 rounded-xl p-2.5 text-center mb-2">
+                        <p className="text-[11px] sm:text-xs text-zinc-100 font-medium leading-relaxed italic">
+                          "{INTRO_SLIDES[videoSlideIndex].narrationText}"
+                        </p>
+                      </div>
+
+                      {/* Equalizer animation */}
+                      <div className="flex items-center justify-center gap-1 h-2.5 opacity-70">
+                        {[16, 28, 40, 60, 45, 75, 30, 85, 45, 20, 65, 35, 70, 25].map((h, i) => (
+                          <div
+                            key={i}
+                            className={`w-1 rounded-full transition-all duration-300 ${
+                              isVideoPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-700'
+                            }`}
+                            style={{ height: isVideoPlaying ? `${Math.max(3, (h * (i % 3 + 1)) % 12)}px` : '3px' }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Video Controls Bar */}
+                  <div className="p-2.5 rounded-2xl bg-zinc-900/60 border border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isVideoPlaying) {
+                            stopVideoSpeech();
+                          } else {
+                            speakSlide(videoSlideIndex);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500 text-black hover:bg-emerald-400 transition font-bold flex items-center gap-1.5 shadow text-xs"
+                      >
+                        {isVideoPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                        <span>{isVideoPlaying ? 'Pauzeer' : 'Speel Af'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVideoSlideIndex(0);
+                          speakSlide(0);
+                        }}
+                        className="p-1.5 rounded-xl border border-zinc-700 text-zinc-300 hover:bg-zinc-800 transition"
+                        title="Herstart vanaf begin"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (videoSlideIndex > 0) {
+                              const prev = videoSlideIndex - 1;
+                              setVideoSlideIndex(prev);
+                              if (isVideoPlaying) speakSlide(prev);
+                            }
+                          }}
+                          disabled={videoSlideIndex === 0}
+                          className="p-1.5 rounded-lg border border-zinc-800 text-zinc-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-xs font-mono text-zinc-400 px-1">
+                          {videoSlideIndex + 1} / {INTRO_SLIDES.length}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (videoSlideIndex < INTRO_SLIDES.length - 1) {
+                              const next = videoSlideIndex + 1;
+                              setVideoSlideIndex(next);
+                              if (isVideoPlaying) speakSlide(next);
+                            }
+                          }}
+                          disabled={videoSlideIndex === INTRO_SLIDES.length - 1}
+                          className="p-1.5 rounded-lg border border-zinc-800 text-zinc-400 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Chapter Jump Buttons */}
+                    <div className="flex items-center gap-1">
+                      {INTRO_SLIDES.map((slide, idx) => (
+                        <button
+                          key={slide.id}
+                          type="button"
+                          onClick={() => {
+                            setVideoSlideIndex(idx);
+                            speakSlide(idx);
+                          }}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-mono border transition ${
+                            videoSlideIndex === idx
+                              ? 'bg-zinc-100 text-zinc-950 font-bold border-white'
+                              : 'border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                          }`}
+                        >
+                          {idx + 1}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 1: YOUTUBE VIDEO PLAYER FROM PASCAL VAN WIJK KANAAL */}
+              {videoTab === 'youtube' && (
+                <div className="space-y-3">
+                  <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-zinc-800 bg-black shadow-xl">
+                    <iframe
+                      className="w-full h-full border-0"
+                      src={getYoutubeEmbedUrl(youtubeVideoId)}
+                      title="Caelix Resonance — Introductie & Welkom De Tussenvoorziening | Pascal van Wijk"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+
+                  {/* Pascal van Wijk YouTube Channel Hub Card */}
+                  <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-2.5">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded bg-red-600 text-white font-mono text-[10px] font-bold flex items-center gap-1">
+                            <Youtube className="w-3 h-3 fill-current" />
+                            YouTube Kanaal
+                          </span>
+                          <span className="text-xs font-semibold text-zinc-200">
+                            {PASCAL_YOUTUBE_CHANNEL.name} • {PASCAL_YOUTUBE_CHANNEL.organization}
+                          </span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono">
+                            {PASCAL_YOUTUBE_CHANNEL.channelId}
+                          </span>
+                        </div>
+                        <h4 className="text-xs font-bold text-emerald-300">
+                          Introductiefilm De Tussenvoorziening
+                        </h4>
+                        <p className="text-[10px] text-zinc-400">
+                          {youtubeVideoId
+                            ? `Gekoppeld Video-ID: ${youtubeVideoId} • Afgespeeld vanaf jouw kanaal`
+                            : `Speelt upload-feed van jouw kanaal (${PASCAL_YOUTUBE_CHANNEL.channelId})`}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsEditingYtId(!isEditingYtId);
+                            setShowMetadataHelper(false);
+                          }}
+                          className="px-2.5 py-1 rounded-xl border border-zinc-700 bg-zinc-800 text-xs text-zinc-200 hover:bg-zinc-700 transition flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3 h-3 text-emerald-400" />
+                          <span>{isEditingYtId ? 'Sluit' : 'Koppel Video ID'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowMetadataHelper(!showMetadataHelper);
+                            setShowNotebookHelper(false);
+                            setIsEditingYtId(false);
+                          }}
+                          className="px-2.5 py-1 rounded-xl border border-zinc-700 bg-zinc-800 text-xs text-zinc-200 hover:bg-zinc-700 transition flex items-center gap-1"
+                        >
+                          <Copy className="w-3 h-3 text-indigo-400" />
+                          <span>{showMetadataHelper ? 'Sluit Teksten' : 'Kopieer Teksten'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowNotebookHelper(!showNotebookHelper);
+                            setShowMetadataHelper(false);
+                            setIsEditingYtId(false);
+                          }}
+                          className="px-2.5 py-1 rounded-xl border border-amber-500/50 bg-amber-950/30 text-xs text-amber-300 hover:bg-amber-900/40 transition flex items-center gap-1"
+                          title="Open Google NotebookLM dossier om een video of audio overview te genereren"
+                        >
+                          <BookOpen className="w-3 h-3 text-amber-400" />
+                          <span>{showNotebookHelper ? 'Sluit NotebookLM' : 'Google NotebookLM'}</span>
+                        </button>
+
+                        <a
+                          href={PASCAL_YOUTUBE_CHANNEL.studioUploadUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2.5 py-1 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition flex items-center gap-1 shadow"
+                          title="Open YouTube Studio om jouw introductievideo te uploaden"
+                        >
+                          <Upload className="w-3 h-3" />
+                          <span>YouTube Studio</span>
+                          <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* Edit Video ID / Link */}
+                    {isEditingYtId && (
+                      <div className="p-3 rounded-xl border border-zinc-700 bg-black/60 space-y-2 animate-in fade-in duration-150">
+                        <label className="text-xs font-medium text-zinc-200 block">
+                          Plak YouTube Video-ID of Link van jouw kanaal:
+                        </label>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={customYtInput}
+                            onChange={(e) => setCustomYtInput(e.target.value)}
+                            placeholder="bijv. https://youtu.be/xxx..."
+                            className="flex-1 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white focus:outline-none focus:border-red-500 font-mono"
+                          />
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={handleSaveCustomYtId}
+                              className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition"
+                            >
+                              Opslaan & Afspelen
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomYtInput('');
+                                setYoutubeVideoId('');
+                                localStorage.removeItem(LOCAL_STORAGE_KEY_YT_ID);
+                                setIsEditingYtId(false);
+                              }}
+                              className="px-2.5 py-1.5 rounded-xl border border-zinc-700 text-zinc-300 hover:bg-zinc-800 text-xs transition"
+                            >
+                              Herstel Feed
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Pre-made YouTube Studio metadata helper */}
+                    {showMetadataHelper && (
+                      <div className="p-3 rounded-xl border border-indigo-500/40 bg-indigo-950/20 space-y-2.5 animate-in fade-in duration-150">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                            <Copy className="w-3 h-3" />
+                            Kant-en-klare teksten voor jouw YouTube upload:
+                          </span>
+                          <span className="text-[10px] text-zinc-400">1-klik kopiëren</span>
+                        </div>
+
+                        {/* Titel */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] uppercase font-mono text-zinc-400">Titel</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText(YOUTUBE_VIDEO_METADATA.title, 'title')}
+                              className="text-[10px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+                            >
+                              {copiedField === 'title' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                              <span>{copiedField === 'title' ? 'Gekopieerd!' : 'Kopieer'}</span>
+                            </button>
+                          </div>
+                          <div className="p-1.5 rounded bg-black/60 border border-zinc-800 text-[11px] text-zinc-200 font-mono select-all">
+                            {YOUTUBE_VIDEO_METADATA.title}
+                          </div>
+                        </div>
+
+                        {/* Omschrijving */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] uppercase font-mono text-zinc-400">
+                              Omschrijving (incl. Lokale Data Garantie)
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText(YOUTUBE_VIDEO_METADATA.description, 'description')}
+                              className="text-[10px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+                            >
+                              {copiedField === 'description' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                              <span>{copiedField === 'description' ? 'Gekopieerd!' : 'Kopieer'}</span>
+                            </button>
+                          </div>
+                          <pre className="p-2 rounded bg-black/60 border border-zinc-800 text-[10px] text-zinc-300 whitespace-pre-wrap font-sans max-h-28 overflow-y-auto leading-relaxed">
+                            {YOUTUBE_VIDEO_METADATA.description}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Google NotebookLM Audio Overview & Video Script Helper Drawer */}
+                    {showNotebookHelper && (
+                      <div className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-950/20 space-y-3 animate-in fade-in duration-150">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-amber-500/20 pb-2.5">
+                          <div className="flex items-center gap-2">
+                            <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400">
+                              <BookOpen className="w-4 h-4" />
+                            </span>
+                            <div>
+                              <h4 className="text-xs font-bold text-amber-300 flex items-center gap-2">
+                                <span>Google NotebookLM — Directe Bronkoppeling</span>
+                                <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[9px] font-semibold border border-amber-500/30">
+                                  3 Manieren
+                                </span>
+                              </h4>
+                              <p className="text-[10px] text-zinc-400">
+                                Geef deze app mee als bron aan Google NotebookLM voor een video-introductie met werking, screenshots en gesproken overzicht.
+                              </p>
+                            </div>
+                          </div>
+
+                          <a
+                            href={NOTEBOOK_LM_PROMPT_PACKAGE.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1 rounded-xl border border-amber-500/50 bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition flex items-center gap-1.5 shrink-0 shadow"
+                          >
+                            <span>Open NotebookLM</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+
+                        {/* 3 Input Methods for NotebookLM */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                          {/* Method 1: Web Link (URL) */}
+                          <div className="p-2.5 rounded-xl bg-black/60 border border-zinc-800 space-y-1.5 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-400">
+                                <Globe className="w-3 h-3" />
+                                <span>Optie 1: Website Link</span>
+                              </div>
+                              <p className="text-[10px] text-zinc-400 mt-1 leading-relaxed">
+                                Kies in NotebookLM <em>"Bron toevoegen" &rarr; "Website"</em> en plak deze directe web-link.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText(getNotebookLmWebUrl(), 'url')}
+                              className="w-full py-1 px-2 rounded-lg bg-emerald-950/40 border border-emerald-500/40 hover:bg-emerald-900/50 text-emerald-300 text-[11px] font-semibold transition flex items-center justify-center gap-1"
+                            >
+                              {copiedField === 'url' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                              <span>{copiedField === 'url' ? 'Link Gekopieerd!' : 'Kopieer Web-Link'}</span>
+                            </button>
+                          </div>
+
+                          {/* Method 2: File Upload (.md) */}
+                          <div className="p-2.5 rounded-xl bg-black/60 border border-zinc-800 space-y-1.5 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center gap-1 text-[11px] font-bold text-amber-400">
+                                <Download className="w-3 h-3" />
+                                <span>Optie 2: Bestand Uploaden</span>
+                              </div>
+                              <p className="text-[10px] text-zinc-400 mt-1 leading-relaxed">
+                                Download het Markdown-dossier en sleep het in NotebookLM onder <em>"Bestand uploaden"</em>.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleDownloadDossier}
+                              className="w-full py-1 px-2 rounded-lg bg-amber-950/40 border border-amber-500/40 hover:bg-amber-900/50 text-amber-300 text-[11px] font-semibold transition flex items-center justify-center gap-1"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>Download .md Bestand</span>
+                            </button>
+                          </div>
+
+                          {/* Method 3: Copy Text */}
+                          <div className="p-2.5 rounded-xl bg-black/60 border border-zinc-800 space-y-1.5 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center gap-1 text-[11px] font-bold text-cyan-400">
+                                <Copy className="w-3 h-3" />
+                                <span>Optie 3: Tekst Plakken</span>
+                              </div>
+                              <p className="text-[10px] text-zinc-400 mt-1 leading-relaxed">
+                                Kopieer het dossier naar je klembord en kies in NotebookLM <em>"Gekopieerde tekst"</em>.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText(NOTEBOOK_LM_PROMPT_PACKAGE.fullSourceText, 'notebooklm')}
+                              className="w-full py-1 px-2 rounded-lg bg-cyan-950/40 border border-cyan-500/40 hover:bg-cyan-900/50 text-cyan-300 text-[11px] font-semibold transition flex items-center justify-center gap-1"
+                            >
+                              {copiedField === 'notebooklm' ? <Check className="w-3 h-3 text-cyan-400" /> : <Copy className="w-3 h-3" />}
+                              <span>{copiedField === 'notebooklm' ? 'Tekst Gekopieerd!' : 'Kopieer Tekst'}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="bg-black/60 border border-zinc-800 rounded-xl p-2.5 space-y-1">
+                          <div className="text-[11px] font-bold text-zinc-200 flex items-center gap-1">
+                            <Sparkles className="w-3 h-3 text-amber-400" />
+                            <span>Vraag aan NotebookLM in de chat:</span>
+                          </div>
+                          <p className="text-[10px] text-zinc-300 leading-relaxed">
+                            Zodra je bron erin staat, klik je op <strong>"Audio Overview / Genereren"</strong> voor een gesproken podcast. Of typ in de NotebookLM-chat:
+                            <br />
+                            <code className="text-[10px] text-amber-300 bg-zinc-900 px-1.5 py-0.5 rounded mt-1 inline-block">
+                              "Genereer een video-introductie script voor YouTube met visuele beschrijvingen van de screenshots en werking van Caelix Resonance voor De Tussenvoorziening."
+                            </code>
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Crucial Privacy Guarantee Box */}
+              <div className="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 text-emerald-300 flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div className="text-xs space-y-0.5">
+                  <p className="font-bold text-emerald-200">
+                    100% Privacy & Lokale Gegevensopslag Gegarandeerd
+                  </p>
+                  <p className="text-emerald-300/90 leading-relaxed text-[11px]">
+                    Niets van je persoonlijke gegevens op internet of via een cloud worden gedeeld.
+                    Alles wordt lokaal op jouw telefoon bewaard. Wanneer je de app verwijdert, worden per direct alle gegevens van de app niet langer bewaard op jouw toestel.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+

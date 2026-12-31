@@ -1,0 +1,12 @@
+{
+  "name": "Caelix Resonance",
+  "description": "Adaptive Neuro-Soundscapes by Caelix Intelligence with real-time circadian engine, universal Bluetooth headset Quick Access integration, and generative audio.",
+  "requestFramePermissions": [
+    "geolocation",
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

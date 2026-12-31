@@ -1,0 +1,5 @@
+studioVersion: 1.0.205 377
+dataCommit: ae330b575613d98d6dcba3060667f3c114b81f76
+filePath: no path
+buildDate: 19:58:46 22/06/2026
+projectName: Endel x Plastikman - Deeper 2026 Basic_assets_llm

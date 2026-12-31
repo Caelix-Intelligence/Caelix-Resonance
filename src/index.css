@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+
+@layer utilities {
+  /* Hide scrollbar for Chrome, Safari and Opera */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Hide scrollbar for IE, Edge and Firefox */
+  .no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+}
+
+/* Native Android app tactile feel */
+* {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+body {
+  touch-action: manipulation;
+  overscroll-behavior-y: none;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-33.333%);
+  }
+}
+
+.animate-marquee {
+  display: inline-flex;
+  animation: marquee 16s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+/* --- UNIVERSAL LIGHT & DARK MODE FORM INPUT CONTROLS --- */
+html.light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+html.light textarea,
+html.light select,
+body.light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+body.light textarea,
+body.light select {
+  background-color: #f4f4f5 !important; /* Lichtgrijze achtergrond */
+  color: #09090b !important;            /* Zwarte / donkere tekst */
+  border-color: #d4d4d8 !important;    /* Neutraal grijze rand */
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder,
+body.light input::placeholder,
+body.light textarea::placeholder {
+  color: #71717a !important;
+  opacity: 0.9 !important;
+}
+
+html.light input:focus,
+html.light textarea:focus,
+html.light select:focus,
+body.light input:focus,
+body.light textarea:focus,
+body.light select:focus {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #6366f1 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2) !important;
+}
+
+/* Dark mode inputs */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+html.dark textarea,
+html.dark select,
+body.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+body.dark textarea,
+body.dark select {
+  background-color: #09090b !important;
+  color: #f4f4f5 !important;
+  border-color: #27272a !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder,
+body.dark input::placeholder,
+body.dark textarea::placeholder {
+  color: #a1a1aa !important;
+  opacity: 0.8 !important;
+}
+
+/* --- LIGHT MODE HIGH-CONTRAST TEXT & SURFACE ENFORCEMENT --- */
+html.light,
+body.light,
+.light {
+  color: #09090b;
+  background-color: #fafafa;
+}
+
+/* Ensure light gray text classes become dark in light mode unless inside intentionally dark buttons */
+html.light .text-zinc-400,
+html.light .text-zinc-300,
+html.light .text-zinc-200,
+html.light .text-neutral-400,
+html.light .text-neutral-300,
+html.light .text-neutral-200,
+html.light .text-amber-200,
+html.light .text-amber-300,
+html.light .text-amber-400,
+html.light .text-yellow-200,
+html.light .text-yellow-300,
+html.light .text-yellow-400,
+body.light .text-zinc-400,
+body.light .text-zinc-300,
+body.light .text-zinc-200,
+body.light .text-neutral-400,
+body.light .text-neutral-300,
+body.light .text-neutral-200,
+body.light .text-amber-200,
+body.light .text-amber-300,
+body.light .text-amber-400,
+body.light .text-yellow-200,
+body.light .text-yellow-300,
+body.light .text-yellow-400 {
+  color: #18181b !important;
+}
+
+/* Keep crisp white text inside explicitly solid dark/colored CTA buttons in light mode */
+html.light .bg-zinc-900 .text-zinc-300,
+html.light .bg-zinc-900 .text-zinc-400,
+html.light .bg-zinc-900 .text-white,
+html.light .bg-zinc-950 .text-white,
+html.light .bg-emerald-600 .text-white,
+html.light .bg-indigo-600 .text-white,
+html.light .bg-cyan-600 .text-white,
+html.light .bg-purple-600 .text-white,
+html.light .bg-rose-600 .text-white,
+html.light .bg-red-600 .text-white {
+  color: #ffffff !important;
+}
+
+/* In light mode, yellow and amber containers have clear dark text */
+html.light [class*="bg-amber-500/10"],
+html.light [class*="bg-amber-500/15"],
+html.light [class*="bg-amber-500/20"],
+html.light [class*="bg-amber-400/10"],
+html.light [class*="bg-yellow-500/10"],
+body.light [class*="bg-amber-500/10"],
+body.light [class*="bg-amber-500/15"],
+body.light [class*="bg-amber-500/20"],
+body.light [class*="bg-amber-400/10"],
+body.light [class*="bg-yellow-500/10"] {
+  background-color: #fef3c7 !important; /* Soft light amber */
+  border-color: #f59e0b !important;
+  color: #09090b !important;
+}
+
+html.light [class*="bg-amber-500/10"] p,
+html.light [class*="bg-amber-500/10"] span,
+html.light [class*="bg-amber-500/20"] p,
+html.light [class*="bg-amber-500/20"] span,
+body.light [class*="bg-amber-500/10"] p,
+body.light [class*="bg-amber-500/10"] span,
+body.light [class*="bg-amber-500/20"] p,
+body.light [class*="bg-amber-500/20"] span {
+  color: #09090b !important;
+}
+
+/* --- CAELIX VECTOR VISUALIZER TRANSPARENT BACKGROUND ENFORCEMENT --- */
+#caelix-vector-visualizer,
+#caelix-vector-visualizer > div,
+#caelix-vector-visualizer svg {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border: none !important;
+}
+
+#caelix-vector-visualizer svg {
+  overflow: visible !important;
+}
+
+/* Ensure background rects are transparent without hiding vector shape elements */
+#caelix-vector-visualizer svg rect[width="100%"],
+#caelix-vector-visualizer svg rect[width="1312"],
+#caelix-vector-visualizer svg rect[fill="#000000"],
+#caelix-vector-visualizer svg rect[fill="#000"],
+#caelix-vector-visualizer svg rect[fill="black"],
+#caelix-vector-visualizer svg rect[fill="rgb(0,0,0)"] {
+  fill: transparent !important;
+  stroke: none !important;
+  opacity: 0 !important;
+}
+
+

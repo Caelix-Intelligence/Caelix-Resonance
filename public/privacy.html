@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacybeleid — Caelix Resonance (Caelix Intelligence)</title>
+  <meta name="description" content="Officieel privacybeleid voor de applicatie Caelix Resonance van Caelix Intelligence (Pascal van Wijk). Transparante informatie over lokale opslag, optionele sensoren, externe diensten en uw privacyrechten." />
+  <meta name="robots" content="index, follow" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-soft: #f4f4f5;
+      --border: #e4e4e7;
+      --text: #09090b;
+      --muted: #52525b;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+      --accent-border: #a7f3d0;
+      --link: #4f46e5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #09090b;
+        --surface: #18181b;
+        --surface-soft: #27272a;
+        --border: #27272a;
+        --text: #fafafa;
+        --muted: #a1a1aa;
+        --accent: #34d399;
+        --accent-soft: rgba(16, 185, 129, 0.12);
+        --accent-border: rgba(16, 185, 129, 0.35);
+        --link: #818cf8;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #22d3ee, #6366f1);
+      display: inline-block;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .meta {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .lang-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .lang-nav a {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .lang-nav a:hover {
+      border-color: var(--accent);
+    }
+    .summary-box {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+    }
+    .summary-box strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--accent);
+      font-size: 15px;
+    }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 26px;
+      margin-bottom: 18px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+      line-height: 1.3;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 15px;
+    }
+    p {
+      margin: 0 0 12px;
+    }
+    p:last-child {
+      margin-bottom: 0;
+    }
+    ul {
+      margin: 8px 0 12px;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-soft);
+      font-weight: 700;
+    }
+    a {
+      color: var(--link);
+    }
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    @media (max-width: 600px) {
+      .container { padding: 16px 14px 48px; }
+      header, section { padding: 18px; }
+      h1 { font-size: 22px; }
+      table, thead, tbody, th, td, tr { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="brand"><span class="dot"></span> Caelix Resonance • Caelix Intelligence</div>
+      <h1>Privacybeleid / Privacy Policy</h1>
+      <p class="meta">
+        <strong>Applicatie:</strong> Caelix Resonance &nbsp;|&nbsp;
+        <strong>Ontwikkelaar:</strong> Caelix Intelligence (Pascal van Wijk) &nbsp;|&nbsp;
+        <strong>Laatst bijgewerkt:</strong> 30 december 2026
+      </p>
+      <nav class="lang-nav" aria-label="Taalkeuze">
+        <a href="#nl">Nederlands (Volledig Beleid)</a>
+        <a href="#en">English (Full Policy)</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+
+    <div class="summary-box">
+      <strong>Privacy-First Samenvatting (100% Lokaal Ontwerp)</strong>
+      Caelix Resonance is gebouwd volgens het principe van <em>privacy by design</em>. Uw profielinstellingen, voorkeuren, favoriete radiozenders, geluidsmixen en optionele app-vergrendeling worden uitsluitend lokaal op uw eigen apparaat opgeslagen. Caelix Intelligence verkoopt geen persoonsgegevens, plaatst geen advertenties, gebruikt geen tracking-SDK's en deelt uw persoonlijke gegevens niet met werkgevers of gegevensmakelaars.
+    </div>
+
+    <!-- ==================== NEDERLANDS ==================== -->
+    <div id="nl">
+      <section>
+        <h2>1. Reikwijdte en Verantwoordelijke</h2>
+        <p>
+          Dit privacybeleid is specifiek van toepassing op de applicatie <strong>Caelix Resonance</strong> (inclusief de web- en Android-app die via Google Play wordt aangeboden), ontwikkeld en beheerd door <strong>Caelix Intelligence</strong> (vertegenwoordigd door Pascal van Wijk).
+        </p>
+        <p>
+          In dit document leggen wij transparant uit welke gegevens de app verwerkt, welke optionele apparaatmachtigingen kunnen worden gebruikt, met welke soorten externe partijen technische gegevens worden uitgewisseld en hoe u uw gegevens op elk moment kunt beheren of volledig kunt verwijderen.
+        </p>
+      </section>
+
+      <section>
+        <h2>2. Welke gegevens worden verwerkt en waar worden ze opgeslagen?</h2>
+        <p>
+          Caelix Resonance vereist geen online gebruikersaccount en slaat uw persoonlijke gegevens niet op in een centrale clouddatabase van Caelix Intelligence. Alle gebruikersinstellingen blijven lokaal in de opslag van uw eigen apparaat (<code>localStorage</code> / lokale app-opslag):
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Gegevenscategorie</th>
+              <th>Doel van verwerking</th>
+              <th>Opslag &amp; Verwerking</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>App-voorkeuren &amp; profiel</strong><br/>(profielnaam, taal, thema, werkrooster/functie, favoriete radiozenders, mix-instellingen, proefperiode-status)</td>
+              <td>Personaliseren van soundscapes, circadiaanse afstemming en gebruikersinterface.</td>
+              <td>100% lokaal op uw apparaat. Wordt nooit verzonden naar servers van Caelix Intelligence.</td>
+            </tr>
+            <tr>
+              <td><strong>Optionele app-vergrendeling</strong><br/>(lokaal ingestelde pincode, wachtwoord, patroon of herstelvragen)</td>
+              <td>Bescherming van de toegang tot de app op uw eigen apparaat.</td>
+              <td>100% lokaal op uw apparaat opgeslagen.</td>
+            </tr>
+            <tr>
+              <td><strong>Optionele microfoon (omgevingsgeluid)</strong></td>
+              <td>Uitsluitend meten van het omgevingsruisniveau (dB) om soundscapes automatisch af te stemmen. De app neemt geen spraak op, slaat geen audio-opnamen op en verstuurt geen audio.</td>
+              <td>Realtime verwerking in het werkgeheugen van uw apparaat; wordt direct weggegooid.</td>
+            </tr>
+            <tr>
+              <td><strong>Optionele locatie (GPS)</strong></td>
+              <td>Alleen wanneer u expliciet toestemming geeft: lokaal bepalen van de akoestische omgeving (natuur/stad/weer) en werkzone.</td>
+              <td>Wordt primair lokaal verwerkt. Bij het opvragen van lokaal weer/akoestisch bioom kunnen globale coördinaten of plaatsnamen tijdelijk naar de weer-/locatiedienst worden gestuurd zonder koppeling aan uw identiteit.</td>
+            </tr>
+            <tr>
+              <td><strong>Optionele camera</strong></td>
+              <td>Alleen indien u zelf kiest voor het maken van een lokale profielfoto of optische hartslagmeting.</td>
+              <td>Uitsluitend lokaal op het apparaat verwerkt; beelden worden nooit geüpload.</td>
+            </tr>
+            <tr>
+              <td><strong>Optionele bewegings- en Bluetooth-toegang</strong></td>
+              <td>Herkennen van activiteit (lopen, fietsen, rijden, rust) voor 24/7 radio/soundscape-advies en koppeling met hoofdtelefoons (audio-uitvoer &amp; mediaknoppen).</td>
+              <td>100% lokaal op het apparaat.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>3. Hoe wij gegevens gebruiken en delen (Derde Partijen)</h2>
+        <p>
+          <strong>Caelix Intelligence verkoopt, verhuurt of verhandelt uw persoonsgegevens nooit.</strong> De app bevat geen advertentienetwerken (zoals AdMob) en geen marketingtrackers.
+        </p>
+        <p>
+          Uitsluitend wanneer u actief gebruikmaakt van specifieke online functies binnen de app, vindt beperkte technische gegevensuitwisseling plaats met de volgende categorieën derde partijen:
+        </p>
+        <ul>
+          <li><strong>Externe internetradio-aanbieders:</strong> Wanneer u zelf een live radiozender start, maakt de app (direct of via onze technische audioproxy) verbinding met de gekozen publieke radiostream. Daarbij verwerken de streamservers standaard netwerkgegevens (zoals uw IP-adres) om de audiostroom te kunnen leveren.</li>
+          <li><strong>Weer- en geografische datadiensten (Open-Meteo):</strong> Indien u de omgevings- of bioomfunctie gebruikt, worden globale coördinaten of een gekozen plaatsnaam gebruikt om actuele weers- en zonstandgegevens op te halen.</li>
+          <li><strong>Optionele video-inhoud (YouTube / Google LLC):</strong> Wanneer u zelf de ingebouwde instructie- of introductievideo's opent, wordt video-inhoud via YouTube geladen. Op dat gebruik is het privacybeleid van Google/YouTube van toepassing.</li>
+          <li><strong>Optionele handmatige back-up en export:</strong> Als u zelf kiest om een lokaal JSON-back-upbestand te exporteren of op te slaan in uw eigen clouddienst (zoals Google Drive of Dropbox), kiest u daar zelf voor en geldt het privacybeleid van die betreffende aanbieder.</li>
+          <li><strong>Distributieplatform (Google Play Store):</strong> Indien u de app installeert of abonnementen aanschaft via Google Play, verwerkt Google LLC de bijbehorende winkel-, installatie- en betalingsgegevens volgens het Google Privacybeleid.</li>
+          <li><strong>Samen Luisteren (Realtime Sync):</strong> Alleen wanneer u actief een gedeelde luistersessie start of deelneemt met een kamercode, worden de sessiestatus (gekozen soundscape, afspeelstatus en gekozen weergavenaam) tijdelijk in het werkgeheugen van de sessieserver gesynchroniseerd zolang de kamer actief is. Na sluiten van de sessie wordt deze direct gewist.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>4. Bewaartermijn en Gegevensverwijdering (AVG / GDPR)</h2>
+        <p>
+          Omdat Caelix Resonance uw profielen en instellingen lokaal op uw eigen apparaat opslaat, behoudt u altijd 100% controle over uw gegevens:
+        </p>
+        <ul>
+          <li><strong>Direct verwijderen in de app:</strong> Via <em>Menu &rarr; App-Beveiliging &amp; Wachtwoord &rarr; Reset App (Fabrieksreset)</em> wist u direct alle lokaal opgeslagen profielen, voorkeuren en instellingen.</li>
+          <li><strong>Verwijderen via Android / apparaat:</strong> Door de app te verwijderen of de app-gegevens te wissen via de systeeminstellingen van uw toestel worden alle lokale gegevens direct en definitief verwijderd.</li>
+          <li><strong>Uw rechten onder de AVG/GDPR:</strong> U heeft recht op inzage, rectificatie, verwijdering en bezwaar. Neem voor vragen of verzoeken gerust contact op via <a href="mailto:caelixintel@gmail.com">caelixintel@gmail.com</a>.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>5. Privacy van Kinderen</h2>
+        <p>
+          Caelix Resonance is ontworpen voor algemeen gebruik door volwassenen en professionals (zoals zorgmedewerkers en kenniswerkers) en is niet gericht op kinderen onder de 13 jaar (of onder de 16 jaar binnen de Europese Economische Ruimte). Wij verzamelen niet bewust persoonsgegevens van kinderen.
+        </p>
+      </section>
+
+      <section>
+        <h2>6. Beveiliging &amp; Wijzigingen</h2>
+        <p>
+          Alle netwerkverbindingen die de app optioneel maakt (zoals live radiostreams of weerupdates) worden versleuteld verzonden via HTTPS/TLS. Daarnaast biedt de app een optionele lokale app-vergrendeling (pincode, wachtwoord, patroon of biometrie via uw apparaat).
+        </p>
+        <p>
+          Wij kunnen dit privacybeleid bijwerken wanneer functies van Caelix Resonance veranderen of wanneer wet- en regelgeving dit vereist. De meest recente versie is altijd op deze openbare webpagina in te zien, met bovenaan de datum van de laatste wijziging.
+        </p>
+      </section>
+    </div>
+
+    <!-- ==================== ENGLISH ==================== -->
+    <div id="en">
+      <section>
+        <h2>English Version — Privacy Policy for Caelix Resonance</h2>
+        <p>
+          <strong>App Name:</strong> Caelix Resonance &nbsp;|&nbsp;
+          <strong>Developer:</strong> Caelix Intelligence (Pascal van Wijk) &nbsp;|&nbsp;
+          <strong>Contact:</strong> <a href="mailto:caelixintel@gmail.com">caelixintel@gmail.com</a>
+        </p>
+        <h3>1. Overview &amp; Local-First Design</h3>
+        <p>
+          Caelix Resonance is a bio-acoustic wellness and adaptive soundscape application built with a strict local-first privacy architecture. We do not require account registration, we do not operate advertising or behavioral tracking SDKs, and we never sell or rent user data to third parties or employers.
+        </p>
+        <h3>2. Data Collection, Device Permissions &amp; Use</h3>
+        <ul>
+          <li><strong>Local App Preferences:</strong> Profile name, language, theme, audio mixer settings, favorite radio stations, local 14-day trial status, and optional local app-lock settings are stored exclusively on your device (local storage).</li>
+          <li><strong>Optional Microphone Access:</strong> Used solely for real-time ambient decibel estimation on-device to adjust soundscape masking. Audio is never recorded, stored, or transmitted.</li>
+          <li><strong>Optional Location (GPS):</strong> Used only with explicit user permission to adapt acoustic biomes and fetch local weather/solar phase. Coarse coordinates or city names may be sent transiently to the weather provider (Open-Meteo) without user identifiers.</li>
+          <li><strong>Optional Camera, Motion &amp; Bluetooth:</strong> Processed strictly on-device when explicitly enabled by the user (e.g., local activity detection, headphone audio routing, or optional local profile photo/heart-rate estimation).</li>
+        </ul>
+        <h3>3. Data Sharing &amp; Categories of Third Parties</h3>
+        <p>
+          We do not sell personal data. Limited technical network data is processed by third parties only when you actively invoke optional online features:
+        </p>
+        <ul>
+          <li><strong>Public Internet Radio Providers:</strong> When you play a live radio station, standard network metadata (such as IP address) is used to deliver the audio stream.</li>
+          <li><strong>Weather &amp; Environmental Data Providers (Open-Meteo):</strong> Receives only location coordinates/city name when you request environmental biome data.</li>
+          <li><strong>Embedded Video Providers (YouTube / Google LLC):</strong> Applies only if you choose to play instructional videos inside the Video Library.</li>
+          <li><strong>Temporary Synchronized Listening Rooms:</strong> Only if you explicitly create or join a shared listening room, ephemeral session state (selected soundscape, playback state, chosen display name) is relayed in memory and deleted when the room closes.</li>
+          <li><strong>App Store Distribution (Google Play):</strong> Google LLC processes standard store installation and subscription billing data under Google's Privacy Policy.</li>
+        </ul>
+        <h3>4. Data Retention &amp; Deletion</h3>
+        <p>
+          All user preferences and profiles reside locally on your device. You may delete all app data immediately at any time via <em>Menu &rarr; App Security &rarr; Reset App (Factory Reset)</em>, by clearing app storage in Android settings, or by uninstalling the app.
+        </p>
+        <h3>5. Children's Privacy</h3>
+        <p>
+          Caelix Resonance is not directed to children under 13 (or 16 in the EEA), and we do not knowingly collect personal data from children.
+        </p>
+      </section>
+    </div>
+
+    <section id="contact">
+      <h2>Contact &amp; Privacyvragen / Contact Information</h2>
+      <p>
+        Heeft u vragen over dit privacybeleid, gegevensbescherming of de werking van Caelix Resonance? Neem direct contact op met de ontwikkelaar:
+      </p>
+      <p>
+        <strong>Caelix Intelligence — t.a.v. Pascal van Wijk</strong><br />
+        E-mail: <a href="mailto:caelixintel@gmail.com">caelixintel@gmail.com</a>
+      </p>
+    </section>
+
+    <footer>
+      &copy; 2026 Caelix Intelligence • Caelix Resonance • Officieel Privacybeleid (Google Play Store &amp; AVG/GDPR conform)
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,4 @@
+studioVersion: 1.0.151 313
+dataCommit: 716e3ef8f50709c0a4cb8af1db135c75032a55d9
+filePath: no path
+buildDate: 18:49:00 15/07/2024

@@ -1,0 +1,84 @@
+{
+  "presets": [
+    { "id": "preset_driving", "promptId": "spotlight.preset.driving" },
+    { "id": "preset_headache", "promptId": "spotlight.preset.headache" },
+    { "id": "preset_journaling", "promptId": "spotlight.preset.journaling" },
+    { "id": "preset_before_meeting", "promptId": "spotlight.preset.before_meeting" },
+    { "id": "preset_bath", "promptId": "spotlight.preset.bath" }
+  ],
+  "links": [
+    {
+      "id": "link_focus_timer",
+      "deeplink": "https://endel.io?spec=%7B%22links%22:%5B%7B%22pomodoro%22:%7B%7D%7D%5D%7D",
+      "descriptionId": "spotlight.link.focus_timer.description",
+      "titleId": "spotlight.link.focus_timer.title",
+      "searchableTextId": "spotlight.link.focus_timer.searchableText",
+      "mediaSource": { "remoteImage": { "url": "https://static.endelcdn.net/app/assets/Focus_Timer.Key_Image.png" } }
+    },
+    {
+      "id": "link_smart_alarm",
+      "deeplink": "https://endel.io?spec=%7B%22links%22:%5B%7B%22alarm%22:%7B%7D%7D%5D%7D",
+      "descriptionId": "spotlight.link.smart_alarm.description",
+      "titleId": "spotlight.link.smart_alarm.title",
+      "searchableTextId": "spotlight.link.smart_alarm.searchableText",
+      "mediaSource": { "localImage": { "name": "img_logo_big" } }
+    },
+    {
+      "id": "link_autoplay",
+      "deeplink": "https://endel.io?type=automode",
+      "descriptionId": "spotlight.link.autoplay.description",
+      "titleId": "spotlight.link.autoplay.title",
+      "searchableTextId": "spotlight.link.autoplay.searchableText",
+      "mediaSource": { "localImage": { "name": "img_logo_big" } }
+    }
+  ],
+  "flows": [
+    { "id": "flow_activelistening", "searchableTextId": "spotlight.flow.activelistening.searchableText", "titleId": "exercise_activelistening_title", "descriptionId": "spotlight.flow.description.exercise", "mediaSource": { "localImage": { "name": "img_logo_big" } }, "flowId": "activelistening_sheet" },
+    { "id": "flow_anxietyrelief", "searchableTextId": "spotlight.flow.anxietyrelief.searchableText", "titleId": "exercise_anxietyrelief_title", "descriptionId": "spotlight.flow.description.exercise", "mediaSource": { "localImage": { "name": "img_logo_big" } }, "flowId": "anxietyrelief_sheet" },
+    { "id": "flow_bodyscan", "searchableTextId": "spotlight.flow.bodyscan.searchableText", "titleId": "exercise_bodyscan_title", "descriptionId": "spotlight.flow.description.exercise", "mediaSource": { "localImage": { "name": "img_logo_big" } }, "flowId": "bodyscan_sheet" },
+    { "id": "flow_calmingtaps", "searchableTextId": "spotlight.flow.calmingtaps.searchableText", "titleId": "exercise_calmingtaps_title", "descriptionId": "spotlight.flow.description.exercise", "mediaSource": { "localImage": { "name": "img_logo_big" } }, "flowId": "calmingtaps_sheet" },
+    { "id": "flow_focusboost", "searchableTextId": "spotlight.flow.focusboost.searchableText", "titleId": "exercise_focusboost_title", "descriptionId": "spotlight.flow.description.exercise", "mediaSource": { "localImage": { "name": "img_logo_big" } }, "flowId": "focusboost_sheet" },
+    { "id": "flow_instantcalm", "searchableTextId": "spotlight.flow.instantcalm.searchableText", "titleId": "exercise_instantcalm_title", "descriptionId": "spotlight.flow.description.exercise", "mediaSource": { "localImage": { "name": "img_logo_big" } }, "flowId": "instantcalm_sheet" },
+    { "id": "flow_movingfocus", "searchableTextId": "spotlight.flow.movingfocus.searchableText", "titleId": "exercise_movingfocus_title", "descriptionId": "spotlight.flow.description.exercise", "mediaSource": { "localImage": { "name": "img_logo_big" } }, "flowId": "movingfocus_sheet" }
+  ],
+  "plans": [
+    { "planId": "working", "id": "plan_working", "searchableTextId": "spotlight.plan.working.searchableText" },
+    { "planId": "selfCare", "id": "plan_selfcare", "searchableTextId": "spotlight.plan.selfcare.searchableText" },
+    { "planId": "meditation", "id": "plan_meditation", "searchableTextId": "spotlight.plan.meditation.searchableText" },
+    { "planId": "yoga", "id": "plan_yoga", "searchableTextId": "spotlight.plan.yoga.searchableText" },
+    { "planId": "powerNap", "id": "plan_powernap", "searchableTextId": "spotlight.plan.powernap.searchableText" },
+    { "planId": "reading", "id": "plan_reading", "searchableTextId": "spotlight.plan.reading.searchableText" },
+    { "planId": "housekeeping", "id": "plan_housekeeping", "searchableTextId": "spotlight.plan.housekeeping.searchableText" },
+    { "planId": "creativeSession", "id": "plan_creative", "searchableTextId": "spotlight.plan.creative.searchableText" },
+    { "planId": "spa", "id": "plan_spa", "searchableTextId": "spotlight.plan.spa.searchableText" },
+    { "planId": "airplane", "id": "plan_airplane", "searchableTextId": "spotlight.plan.airplane.searchableText" },
+    { "planId": "dopamineHit", "id": "plan_dopaminehit", "searchableTextId": "spotlight.plan.dopaminehit.searchableText" },
+    { "planId": "binaural", "id": "plan_binaural", "searchableTextId": "spotlight.plan.binaural.searchableText" },
+    { "planId": "tinnitus", "id": "plan_tinnitus", "searchableTextId": "spotlight.plan.tinnitus.searchableText" },
+    { "planId": "asmr", "id": "plan_asmr", "searchableTextId": "spotlight.plan.asmr.searchableText" },
+    { "planId": "brainMassage", "id": "plan_brainmassage", "searchableTextId": "spotlight.plan.brainmassage.searchableText" },
+    { "planId": "arousal", "id": "plan_arousal", "searchableTextId": "spotlight.plan.arousal.searchableText" }
+  ],
+  "defaultSuggestions": {
+    "suggestionIds": ["mode_sleep", "mode_focus", "plan_dopaminehit", "plan_powernap", "mode_relax", "plan_reading", "plan_meditation"]
+  },
+  "modes": [
+    { "modeId": "relax", "id": "mode_relax", "searchableTextId": "spotlight.mode.relax.searchableText" },
+    { "modeId": "focus", "id": "mode_focus", "searchableTextId": "spotlight.mode.focus.searchableText" },
+    { "modeId": "sleep", "id": "mode_sleep", "searchableTextId": "spotlight.mode.sleep.searchableText" },
+    { "modeId": "activity", "id": "mode_activity", "searchableTextId": "spotlight.mode.activity.searchableText" },
+    { "modeId": "study", "id": "mode_study", "searchableTextId": "spotlight.mode.study.searchableText" },
+    { "modeId": "recovery", "id": "mode_recovery", "searchableTextId": "spotlight.mode.recovery.searchableText" },
+    { "modeId": "jamesblake", "id": "mode_jamesblake", "searchableTextId": "spotlight.mode.jamesblake.searchableText" },
+    { "modeId": "grimes", "id": "mode_grimes", "searchableTextId": "spotlight.mode.grimes.searchableText" },
+    { "modeId": "plastikman", "id": "mode_plastikman", "searchableTextId": "spotlight.mode.plastikman.searchableText" },
+    { "modeId": "alanwatts", "id": "mode_alanwatts", "searchableTextId": "spotlight.mode.alanwatts.searchableText" },
+    { "modeId": "wintersleep", "id": "mode_wintersleep", "searchableTextId": "spotlight.mode.wintersleep.searchableText" },
+    { "modeId": "miguel", "id": "mode_miguel", "searchableTextId": "spotlight.mode.miguel.searchableText" },
+    { "modeId": "natural_tune", "id": "mode_natural_tune", "searchableTextId": "spotlight.mode.naturaltune.searchableText" },
+    { "modeId": "sound_control", "id": "mode_sound_control", "searchableTextId": "spotlight.mode.soundcontrol.searchableText" },
+    { "modeId": "sleep_rain", "id": "mode_sleep_rain", "searchableTextId": "spotlight.mode.sleeprain.searchableText" },
+    { "modeId": "color_noise", "id": "mode_color_noise", "searchableTextId": "spotlight.mode.color_noise.searchableText" },
+    { "modeId": "sad", "id": "mode_sad", "searchableTextId": "spotlight.mode.sad.searchableText" }
+  ]
+}
