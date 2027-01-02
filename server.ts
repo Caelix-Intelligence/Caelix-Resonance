@@ -6,6 +6,8 @@ import { GoogleGenAI } from '@google/genai';
 import { generateCaelixAcousticBiome, CaelixBiomeCategory } from './src/services/caelixBiomeEngine.ts';
 import { discoverRealNatureAreasForLocation } from './src/data/dutchNatureBiomesData.ts';
 import { setupSyncSessionRoutes } from './src/services/syncSessionServer.ts';
+import { setupMasterAuthRoutes } from './src/services/masterAuthServer.ts';
+import { setupPartnerLicenseRoutes } from './src/services/partnerLicenseServer.ts';
 
 dotenv.config();
 
@@ -39,8 +41,10 @@ app.use((_req, res, next) => {
   next();
 });
 
-// Lazily initialize Synchronized Listening Routes
+// Lazily initialize Synchronized Listening, Master Auth & Partner License Routes
 setupSyncSessionRoutes(app);
+setupMasterAuthRoutes(app);
+setupPartnerLicenseRoutes(app);
 
 // Lazy GoogleGenAI client
 function getGenAI(): GoogleGenAI {
@@ -62,28 +66,66 @@ app.get('/api/health', (req, res) => {
 
 // HIGH-SPEED AUDIO STREAM PROXY (Bypasses browser iframe cross-origin, adblock & network restrictions)
 app.get('/api/radio-stream', async (req, res) => {
-  const targetUrl = req.query.url as string;
-  if (!targetUrl || !targetUrl.startsWith('http')) {
+  const targetUrl = String(req.query.url || '').trim();
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(targetUrl);
+  } catch {
     return res.status(400).send('Invalid stream url');
   }
+  if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+    return res.status(400).send('Unsupported stream protocol');
+  }
+  const hostLower = parsedUrl.hostname.toLowerCase();
+  if (
+    hostLower === 'localhost' ||
+    hostLower === '127.0.0.1' ||
+    hostLower === '::1' ||
+    hostLower === '0.0.0.0' ||
+    hostLower.startsWith('10.') ||
+    hostLower.startsWith('192.168.') ||
+    hostLower.startsWith('169.254.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(hostLower)
+  ) {
+    return res.status(403).send('Disallowed stream host');
+  }
+
+  const controller = new AbortController();
+  const connectTimeout = setTimeout(() => {
+    controller.abort();
+  }, 8000);
+
+  req.on('close', () => {
+    clearTimeout(connectTimeout);
+    controller.abort();
+  });
 
   try {
-    const fetchResponse = await fetch(targetUrl, {
+    const fetchResponse = await fetch(parsedUrl.toString(), {
+      signal: controller.signal,
+      redirect: 'follow',
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-        'Accept': '*/*',
+        'Accept': 'audio/*,*/*;q=0.9',
         'Icy-MetaData': '0',
       },
     });
+    clearTimeout(connectTimeout);
 
     if (!fetchResponse.ok || !fetchResponse.body) {
       return res.status(fetchResponse.status || 502).send('Radio station unavailable');
     }
 
-    res.setHeader('Content-Type', fetchResponse.headers.get('content-type') || 'audio/mpeg');
+    const upstreamType = fetchResponse.headers.get('content-type') || 'audio/mpeg';
+    if (upstreamType.toLowerCase().includes('text/html')) {
+      return res.status(502).send('Upstream returned HTML instead of audio stream');
+    }
+
+    res.setHeader('Content-Type', upstreamType);
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Accept-Ranges', 'none');
+    res.flushHeaders?.();
 
     const reader = fetchResponse.body.getReader();
     req.on('close', () => {
@@ -98,15 +140,17 @@ app.get('/api/radio-stream', async (req, res) => {
           res.write(value);
         }
       }
-      res.end();
+      if (!res.writableEnded) res.end();
     };
 
     pump().catch(() => {
       if (!res.writableEnded) res.end();
     });
   } catch (err: any) {
+    clearTimeout(connectTimeout);
     if (!res.headersSent) {
-      res.status(500).send('Proxy streaming error: ' + (err?.message || 'unknown'));
+      const status = err?.name === 'AbortError' ? 504 : 502;
+      res.status(status).send('Proxy streaming error: ' + (err?.message || 'unknown'));
     }
   }
 });
@@ -198,11 +242,12 @@ app.get('/api/nature-discovery', async (req, res) => {
 
 // Public, Non-Editable Privacy Policy Webpage for Google Play Store & In-App Access
 const servePrivacyPolicy = (_req: express.Request, res: express.Response) => {
+  const baseDir = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
   const candidateFiles = [
     path.join(process.cwd(), 'public', 'privacy.html'),
     path.join(process.cwd(), 'dist', 'privacy.html'),
-    path.join(__dirname, 'privacy.html'),
-    path.resolve(__dirname, '..', 'dist', 'privacy.html'),
+    path.join(baseDir, 'privacy.html'),
+    path.resolve(baseDir, '..', 'dist', 'privacy.html'),
   ];
   const filePath = candidateFiles.find((p) => fs.existsSync(p));
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -216,6 +261,89 @@ const servePrivacyPolicy = (_req: express.Request, res: express.Response) => {
 app.get('/privacy', servePrivacyPolicy);
 app.get('/privacy-policy', servePrivacyPolicy);
 app.get('/privacy.html', servePrivacyPolicy);
+
+// Direct 512x512 PNG Download Endpoint for Google Play Store App Icon
+app.get('/play-icon-512.png', (_req, res) => {
+  const baseDir = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
+  const candidateFiles = [
+    path.join(process.cwd(), 'public', 'caelix-icon-512.png'),
+    path.join(process.cwd(), 'dist', 'caelix-icon-512.png'),
+    path.join(baseDir, 'caelix-icon-512.png'),
+    path.resolve(baseDir, '..', 'dist', 'caelix-icon-512.png'),
+  ];
+  const filePath = candidateFiles.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    return res.status(404).send('App icon not found');
+  }
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Content-Disposition', 'attachment; filename="caelix-resonance-icon-512x512.png"');
+  return res.sendFile(filePath);
+});
+
+// Direct 1080x1920 (9:16) PNG Download Endpoints for Google Play Store Phone Screenshots
+const PLAY_SCREENSHOT_MAP: Record<string, string> = {
+  '1': 'play-screenshot-1-dashboard.png',
+  '2': 'play-screenshot-2-ademhaling.png',
+  '3': 'play-screenshot-3-mixer.png',
+  '4': 'play-screenshot-4-radio.png',
+};
+
+app.get('/play-screenshot/:num', (req, res) => {
+  const filename = PLAY_SCREENSHOT_MAP[String(req.params.num || '')];
+  if (!filename) {
+    return res.status(404).send('Screenshot not found');
+  }
+  const baseDir = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
+  const candidateFiles = [
+    path.join(process.cwd(), 'public', filename),
+    path.join(process.cwd(), 'dist', filename),
+    path.join(baseDir, filename),
+    path.resolve(baseDir, '..', 'dist', filename),
+  ];
+  const filePath = candidateFiles.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    return res.status(404).send('Screenshot file not found');
+  }
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Content-Disposition', `attachment; filename="caelix-resonance-${filename}"`);
+  return res.sendFile(filePath);
+});
+
+// Direct UTF-8 CSV Download Endpoint for Google Play Store Listing Translations (AI Import)
+app.get('/play-translations.csv', (_req, res) => {
+  const baseDir = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
+  const candidateFiles = [
+    path.join(process.cwd(), 'public', 'caelix-play-store-translations.csv'),
+    path.join(process.cwd(), 'dist', 'caelix-play-store-translations.csv'),
+    path.join(baseDir, 'caelix-play-store-translations.csv'),
+    path.resolve(baseDir, '..', 'dist', 'caelix-play-store-translations.csv'),
+  ];
+  const filePath = candidateFiles.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    return res.status(404).send('Translations CSV not found');
+  }
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="caelix-resonance-play-store-translations.csv"');
+  return res.sendFile(filePath);
+});
+
+// Direct 1024x500 PNG Download Endpoint for Google Play Store Feature Graphic
+app.get('/play-feature-graphic.png', (_req, res) => {
+  const baseDir = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
+  const candidateFiles = [
+    path.join(process.cwd(), 'public', 'caelix-feature-graphic-1024x500.png'),
+    path.join(process.cwd(), 'dist', 'caelix-feature-graphic-1024x500.png'),
+    path.join(baseDir, 'caelix-feature-graphic-1024x500.png'),
+    path.resolve(baseDir, '..', 'dist', 'caelix-feature-graphic-1024x500.png'),
+  ];
+  const filePath = candidateFiles.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    return res.status(404).send('Feature graphic not found');
+  }
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Content-Disposition', 'attachment; filename="caelix-resonance-feature-graphic-1024x500.png"');
+  return res.sendFile(filePath);
+});
 
 // Dedicated Public Endpoint for Google NotebookLM (Website Source & Crawlers)
 app.get('/notebooklm', (req, res) => {

@@ -21,6 +21,7 @@ import {
   HeartHandshake,
   HelpCircle,
   Info,
+  KeyRound,
   Layers,
   Lock,
   Mail,
@@ -94,6 +95,7 @@ interface InstallOnboardingModalProps {
   onComplete: (profile: UserProfile) => void;
   initialProfile?: UserProfile;
   onOpenBackupRestore?: () => void;
+  onOpenMasterLogin?: () => void;
   isDarkTheme: boolean;
 }
 
@@ -123,6 +125,7 @@ export const InstallOnboardingModal: React.FC<InstallOnboardingModalProps> = ({
   onComplete,
   initialProfile,
   onOpenBackupRestore,
+  onOpenMasterLogin,
   isDarkTheme,
 }) => {
   // Step tracker: 'disclaimer': Legal Disclaimer & Safety, 1: Personal, 2: Tussenvoorziening, 'video': Intro Video, 3: Permissions, 4: Ready
@@ -591,6 +594,7 @@ export const InstallOnboardingModal: React.FC<InstallOnboardingModalProps> = ({
       <WelcomeInstructionVideoModal
         isOpen={isOpen && showWelcomeInstructionVideo}
         onCloseAndResume={() => setShowWelcomeInstructionVideo(false)}
+        onOpenMasterLogin={onOpenMasterLogin}
         videoId={youtubeVideoId}
         language={language}
       />
@@ -648,6 +652,47 @@ export const InstallOnboardingModal: React.FC<InstallOnboardingModalProps> = ({
           {/* STEP 0: JURIDISCHE DISCLAIMER & VEILIGHEIDSVOORWAARDEN */}
           {step === 'disclaimer' && (
             <div className="space-y-4 animate-in fade-in duration-200">
+              {/* Direct Master / Google Play Reviewer Login Bar */}
+              {onOpenMasterLogin && (
+                <div
+                  className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    isDarkTheme
+                      ? 'bg-amber-950/25 border-amber-500/40 text-amber-100'
+                      : 'bg-amber-50 border-amber-300 text-amber-950'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        isDarkTheme ? 'bg-amber-500/20 text-amber-400' : 'bg-amber-200 text-amber-900'
+                      }`}
+                    >
+                      <KeyRound className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="font-bold text-xs block">
+                        Hoofdaccount / Google Play Reviewer Login
+                      </span>
+                      <span className="text-[11px] opacity-80 block">
+                        Sign in to skip setup and unlock all Professional modules immediately.
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenMasterLogin}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition shrink-0 cursor-pointer ${
+                      isDarkTheme
+                        ? 'bg-amber-500 hover:bg-amber-400 text-zinc-950'
+                        : 'bg-zinc-950 hover:bg-zinc-800 text-white'
+                    }`}
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Account / Reviewer Login</span>
+                  </button>
+                </div>
+              )}
+
               {/* Language Switcher Bar on Step 0 for Instant Translation */}
               <div className={`p-3 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
                 isDarkTheme ? 'bg-zinc-900/80 border-zinc-800 text-white' : 'bg-zinc-100 border-zinc-300 text-zinc-950 shadow-sm'

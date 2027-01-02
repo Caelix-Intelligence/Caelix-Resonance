@@ -12,6 +12,21 @@ export interface LocalTrialStatus {
   hoursRemaining: number;
   percentRemaining: number;
   durationDays: number;
+  registeredEmail: string | null;
+  includesAllTiers: boolean;
+}
+
+export interface PartnerLicenseStatus {
+  id: string;
+  codePreview: string;
+  email: string;
+  holderName: string;
+  organization: string;
+  roleTitle: string;
+  devicesUsed: number;
+  maxDevices: number;
+  tier: 'professional';
+  activatedAt: number;
 }
 
 export interface SubscriptionTierDefinition {
@@ -21,6 +36,10 @@ export interface SubscriptionTierDefinition {
   badgeLabel: string;
   price: string;
   priceAmount: number;
+  regularPrice?: string;
+  regularPriceAmount?: number;
+  promoLabel?: string;
+  vatNotice: string;
   billingPeriod: string;
   trialInfo?: string;
   trialDays?: number;

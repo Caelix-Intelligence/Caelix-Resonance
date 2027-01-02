@@ -31,7 +31,9 @@ import {
   ShieldAlert,
   EyeOff,
   Lock,
-  Smile
+  Smile,
+  Flag,
+  Ban,
 } from 'lucide-react';
 import { 
   SyncRoomInfo, 
@@ -45,7 +47,7 @@ import {
 import { SOUNDSCAPES } from '../data/soundscapes';
 import { FREE_RADIO_CHANNELS } from '../data/radioChannels';
 import { SYNC_AVATAR_PRESETS, getAvatarById } from '../data/syncAvatarsData';
-import { syncListeningService } from '../services/syncListeningService';
+import { syncListeningService, BlockedSyncUser } from '../services/syncListeningService';
 import { soundEngine } from '../audio/soundEngine';
 import { CameraSelfieCaptureModal } from './CameraSelfieCaptureModal';
 
@@ -306,6 +308,21 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
   const [showPrivacyShield, setShowPrivacyShield] = useState<boolean>(false);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
 
+  // Moderation (Block & Report) state
+  const [blockedUsers, setBlockedUsers] = useState<BlockedSyncUser[]>(() =>
+    syncListeningService.getBlockedUsers()
+  );
+  const [reportTarget, setReportTarget] = useState<{
+    userId: string;
+    userName: string;
+    messageId?: string;
+    messagePreview?: string;
+  } | null>(null);
+  const [reportReason, setReportReason] = useState<'harassment' | 'inappropriate' | 'spam' | 'other'>('inappropriate');
+  const [reportDetails, setReportDetails] = useState<string>('');
+  const [reportAlsoBlock, setReportAlsoBlock] = useState<boolean>(true);
+  const [isSubmittingReport, setIsSubmittingReport] = useState<boolean>(false);
+
   // Countdown timer for 15-min rotating code
   const [secondsRemaining, setSecondsRemaining] = useState<number>(15 * 60);
 
@@ -348,9 +365,20 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
         }
       } else if (event.type === 'reaction') {
         const rx = event.data;
-        if (rx) {
+        if (rx && !syncListeningService.isUserBlocked(rx.userId)) {
           setRecentReactions((prev) => [...prev.slice(-6), { id: rx.id, emoji: rx.emoji, name: rx.userName }]);
         }
+      } else if (event.type === 'blocked_users_updated') {
+        setBlockedUsers(syncListeningService.getBlockedUsers());
+      } else if (event.type === 'moderation_report') {
+        const rep = event.data;
+        setStatusMessage(
+          `Melding ontvangen over ${rep?.targetUserName || 'een deelnemer'} (${rep?.reason || 'ongepast'}). Je kunt het bericht direct verwijderen of de deelnemer blokkeren.`
+        );
+      } else if (event.type === 'participant_removed') {
+        setStatusMessage(event.data?.message || 'Je bent door de host uit deze sessie verwijderd.');
+        setRoomInfo(null);
+        setIsOrchestrator(false);
       } else if (event.type === 'session_closed') {
         setStatusMessage('De teamleider heeft de gezamenlijke sessie beëindigd. De tijdelijke chat is automatisch gewist.');
         setRoomInfo(null);
@@ -364,6 +392,65 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
 
     return unsubscribe;
   }, []);
+
+  const blockedUserIdSet = useMemo(
+    () => new Set(blockedUsers.map((u) => u.userId)),
+    [blockedUsers]
+  );
+
+  const handleToggleBlockUser = async (userId: string, userName: string) => {
+    if (blockedUserIdSet.has(userId)) {
+      syncListeningService.unblockUser(userId);
+      setStatusMessage(`${userName} is gedeblokkeerd. Berichten zijn weer zichtbaar.`);
+      return;
+    }
+    await syncListeningService.blockUser(userId, userName, isOrchestrator);
+    setStatusMessage(
+      isOrchestrator
+        ? `${userName} is geblokkeerd en uit deze sessie verwijderd.`
+        : `${userName} is geblokkeerd. Berichten en reacties worden verborgen.`
+    );
+  };
+
+  const handleOpenReport = (params: {
+    userId: string;
+    userName: string;
+    messageId?: string;
+    messagePreview?: string;
+  }) => {
+    setReportTarget(params);
+    setReportReason('inappropriate');
+    setReportDetails('');
+    setReportAlsoBlock(true);
+  };
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reportTarget) return;
+    setIsSubmittingReport(true);
+    try {
+      const result = await syncListeningService.reportContent({
+        targetUserId: reportTarget.userId,
+        targetUserName: reportTarget.userName,
+        messageId: reportTarget.messageId,
+        reason: reportReason,
+        details: reportDetails,
+        alsoBlock: reportAlsoBlock,
+      });
+      if (result.success) {
+        setStatusMessage(
+          reportAlsoBlock
+            ? `Melding verzonden naar de host en ${reportTarget.userName} is direct geblokkeerd.`
+            : `Melding over ${reportTarget.userName} is verzonden naar de sessie-moderator.`
+        );
+        setReportTarget(null);
+      } else {
+        setStatusMessage('Melding kon niet worden verzonden. Probeer het opnieuw.');
+      }
+    } finally {
+      setIsSubmittingReport(false);
+    }
+  };
 
   // Handle Send Emotion State ("Hoe voel jij je?" - 4 Simultaneous Slots)
   const handleSelectEmoticonForSlot = (item: { emoji: string; label: string }) => {
@@ -1138,10 +1225,51 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
                               </div>
                             </div>
 
-                            {/* Status Badge */}
-                            <div>
+                            {/* Status Badge & Moderation Controls */}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {!isMe && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleOpenReport({
+                                        userId: participant.id,
+                                        userName: participant.name,
+                                      })
+                                    }
+                                    className="p-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 hover:border-amber-400/60 transition cursor-pointer"
+                                    title={`Rapporteer ${participant.name} / Report user`}
+                                    aria-label={`Rapporteer ${participant.name}`}
+                                  >
+                                    <Flag className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleToggleBlockUser(participant.id, participant.name)
+                                    }
+                                    className={`p-1.5 rounded-lg border transition cursor-pointer ${
+                                      blockedUserIdSet.has(participant.id)
+                                        ? 'border-rose-500/50 bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                                        : 'border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-400/60'
+                                    }`}
+                                    title={
+                                      blockedUserIdSet.has(participant.id)
+                                        ? `Deblokkeer ${participant.name} / Unblock user`
+                                        : `Blokkeer ${participant.name} / Block user`
+                                    }
+                                    aria-label={
+                                      blockedUserIdSet.has(participant.id)
+                                        ? `Deblokkeer ${participant.name}`
+                                        : `Blokkeer ${participant.name}`
+                                    }
+                                  >
+                                    <Ban className="w-3.5 h-3.5" />
+                                  </button>
+                                </>
+                              )}
                               {participant.isLive ? (
-                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                                   Live
                                 </span>
                               ) : (
@@ -1215,29 +1343,62 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
                     </div>
                   </div>
 
+                  {/* Blocked Users Info Bar */}
+                  {blockedUsers.length > 0 && (
+                    <div className="p-3 rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-zinc-800 dark:text-zinc-200">
+                        <Ban className="w-4 h-4 text-rose-500 shrink-0" />
+                        <span className="font-semibold">
+                          Geblokkeerd ({blockedUsers.length}):
+                        </span>
+                        <span className="text-zinc-600 dark:text-zinc-400">
+                          {blockedUsers.map((u) => u.userName).join(', ')}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {blockedUsers.map((u) => (
+                          <button
+                            key={u.userId}
+                            type="button"
+                            onClick={() => handleToggleBlockUser(u.userId, u.userName)}
+                            className="px-2.5 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-[11px] font-semibold transition cursor-pointer"
+                          >
+                            Deblokkeer {u.userName}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Chat Messages Container with Anti-Copy and Anti-Select Protection */}
                   <div 
                     className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800 min-h-[220px] max-h-[320px] overflow-y-auto space-y-3 select-none"
                     style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
                     onCopy={(e) => {
                       e.preventDefault();
-                      alert('Kopiëren van chatberichten is geblokkeerd voor de privacy van de groep.');
+                      setStatusMessage('Kopiëren van chatberichten is geblokkeerd voor de privacy van de groep.');
                     }}
                     onContextMenu={(e) => e.preventDefault()}
                     onDragStart={(e) => e.preventDefault()}
                   >
-                    {(!roomInfo.chatMessages || roomInfo.chatMessages.length === 0) ? (
-                      <div className="py-12 text-center space-y-2">
-                        <MessageCircle className="w-8 h-8 text-zinc-600 mx-auto" />
-                        <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
-                          Er zijn nog geen berichtjes verstuur in deze sessie.
-                        </p>
-                        <p className="text-[11px] text-zinc-500">
-                          Stuur een bericht naar de groep om de chat te openen.
-                        </p>
-                      </div>
-                    ) : (
-                      roomInfo.chatMessages.map((msg: SyncChatMessage) => {
+                    {(() => {
+                      const visibleMessages = (roomInfo.chatMessages || []).filter(
+                        (m) => !blockedUserIdSet.has(m.userId)
+                      );
+                      if (visibleMessages.length === 0) {
+                        return (
+                          <div className="py-12 text-center space-y-2">
+                            <MessageCircle className="w-8 h-8 text-zinc-500 mx-auto" />
+                            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
+                              Er zijn nog geen zichtbare berichten in deze sessie.
+                            </p>
+                            <p className="text-[11px] text-zinc-500">
+                              Stuur een bericht naar de groep om de chat te openen.
+                            </p>
+                          </div>
+                        );
+                      }
+                      return visibleMessages.map((msg: SyncChatMessage) => {
                         const isMyMsg = msg.userId === syncListeningService.getUserId();
                         return (
                           <div
@@ -1249,30 +1410,65 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
                               <span>&bull;</span>
                               <span>{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                             </div>
-                            <div className="flex items-center gap-1.5 max-w-[88%]">
+                            <div className="flex items-center gap-1.5 max-w-[92%]">
                               <div
                                 className={`p-3 rounded-2xl text-xs break-words shadow-sm ${
                                   isMyMsg
                                     ? 'bg-cyan-600 text-white rounded-br-none font-medium'
-                                    : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-100 border border-zinc-300 dark:border-zinc-700/70 rounded-bl-none'
+                                    : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-950 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-700/70 rounded-bl-none'
                                 }`}
                               >
                                 {msg.text}
                               </div>
-                              {(isMyMsg || isOrchestrator) && (
-                                <button
-                                  onClick={() => handleDeleteChat(msg.id)}
-                                  className="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-400 transition"
-                                  title="Verwijder dit bericht voor iedereen in de groep"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              )}
+                              <div className="flex items-center gap-1 shrink-0">
+                                {!isMyMsg && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleOpenReport({
+                                          userId: msg.userId,
+                                          userName: msg.userName,
+                                          messageId: msg.id,
+                                          messagePreview: msg.text,
+                                        })
+                                      }
+                                      className="p-1.5 rounded-lg hover:bg-amber-500/20 text-zinc-500 hover:text-amber-600 dark:hover:text-amber-400 transition cursor-pointer"
+                                      title="Rapporteer dit bericht / Report message"
+                                      aria-label={`Rapporteer bericht van ${msg.userName}`}
+                                    >
+                                      <Flag className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleToggleBlockUser(msg.userId, msg.userName)
+                                      }
+                                      className="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
+                                      title={`Blokkeer ${msg.userName} / Block user`}
+                                      aria-label={`Blokkeer ${msg.userName}`}
+                                    >
+                                      <Ban className="w-3.5 h-3.5" />
+                                    </button>
+                                  </>
+                                )}
+                                {(isMyMsg || isOrchestrator) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteChat(msg.id)}
+                                    className="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-500 transition cursor-pointer"
+                                    title="Verwijder dit bericht voor iedereen in de groep"
+                                    aria-label="Verwijder bericht"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         );
-                      })
-                    )}
+                      });
+                    })()}
                     <div ref={chatBottomRef} />
                   </div>
 
@@ -1284,12 +1480,12 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
                       onChange={(e) => setChatInput(e.target.value)}
                       placeholder="Typ een vertrouwelijk groepsbericht..."
                       maxLength={500}
-                      className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-cyan-400"
+                      className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-950 dark:text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
                     />
                     <button
                       type="submit"
                       disabled={!chatInput.trim()}
-                      className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition"
+                      className="min-h-[44px] px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Versturen</span>
@@ -1404,7 +1600,7 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
                       value={nickname}
                       onChange={(e) => setNickname(e.target.value)}
                       placeholder="Typ je tijdelijke naam..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 focus:border-cyan-400 text-sm font-semibold text-zinc-100 outline-none transition"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 focus:border-cyan-400 text-sm font-semibold text-zinc-950 dark:text-zinc-100 outline-none transition"
                     />
 
                     <div className="flex items-center gap-2 pt-0.5">
@@ -1498,7 +1694,7 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
                       value={sessionTitle}
                       onChange={(e) => setSessionTitle(e.target.value)}
                       placeholder={isPolice ? 'Bijv. Noodhulp Debriefing Midden-Nederland' : isTv ? 'Bijv. Intervisie Zorgteam Utrecht' : 'Bijv. Team Focus & Decompressie'}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 focus:border-cyan-400 text-sm font-semibold text-zinc-100 outline-none transition"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 focus:border-cyan-400 text-sm font-semibold text-zinc-950 dark:text-zinc-100 outline-none transition"
                     />
                   </div>
 
@@ -1566,6 +1762,119 @@ export const SynchronizedListeningModal: React.FC<SynchronizedListeningModalProp
         }}
         isDarkTheme={isDarkTheme}
       />
+
+      {/* Report User / Content Modal (Google Play UGC Compliance) */}
+      {reportTarget && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-100 shadow-2xl overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <Flag className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold">
+                    Rapporteer {reportTarget.messageId ? 'bericht' : 'deelnemer'}
+                  </h3>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    {reportTarget.userName} · Melding aan sessie-moderator
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReportTarget(null)}
+                aria-label="Sluiten"
+                className="min-w-[40px] min-h-[40px] rounded-full border border-zinc-300 dark:border-zinc-700 flex items-center justify-center text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitReport} className="p-5 space-y-4">
+              {reportTarget.messagePreview && (
+                <div className="p-3 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-200">
+                  <span className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                    Gerapporteerd bericht:
+                  </span>
+                  <p className="line-clamp-3 break-words">&ldquo;{reportTarget.messagePreview}&rdquo;</p>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <span className="block text-xs font-bold">Reden van melding:</span>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {[
+                    { id: 'harassment' as const, label: 'Ongewenst gedrag of intimidatie' },
+                    { id: 'inappropriate' as const, label: 'Ongepaste of aanstootgevende inhoud' },
+                    { id: 'spam' as const, label: 'Spam of misleiding' },
+                    { id: 'other' as const, label: 'Overige reden' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setReportReason(opt.id)}
+                      className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-left text-xs font-semibold transition cursor-pointer ${
+                        reportReason === opt.id
+                          ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-950 dark:text-amber-200'
+                          : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-300 hover:border-zinc-400'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold" htmlFor="sync-report-details">
+                  Toelichting (optioneel)
+                </label>
+                <textarea
+                  id="sync-report-details"
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                  maxLength={300}
+                  rows={2}
+                  placeholder="Korte toelichting voor de host/moderator..."
+                  className="w-full px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs text-zinc-950 dark:text-zinc-100 placeholder-zinc-500 outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 text-xs cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={reportAlsoBlock}
+                  onChange={(e) => setReportAlsoBlock(e.target.checked)}
+                  className="w-4 h-4 rounded accent-rose-600"
+                />
+                <span>Blokkeer {reportTarget.userName} ook direct (verberg alle berichten)</span>
+              </label>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setReportTarget(null)}
+                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                >
+                  Annuleren
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingReport}
+                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-xs font-bold transition cursor-pointer"
+                >
+                  {isSubmittingReport ? 'Versturen...' : 'Melding Versturen'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Screen Capture / Screenshot Privacy Shield Overlay */}
       {showPrivacyShield && (

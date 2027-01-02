@@ -10,10 +10,31 @@ import { SOUNDSCAPES } from '../data/soundscapes';
 import { FREE_RADIO_CHANNELS } from '../data/radioChannels';
 import { soundEngine } from '../audio/soundEngine';
 
+type SyncEventType =
+  | 'room_update'
+  | 'audio_state'
+  | 'reaction'
+  | 'session_closed'
+  | 'session_expired'
+  | 'error'
+  | 'chat_message'
+  | 'chat_deleted'
+  | 'moderation_report'
+  | 'participant_removed'
+  | 'blocked_users_updated';
+
 type SyncListeningEventListener = (event: {
-  type: 'room_update' | 'audio_state' | 'reaction' | 'session_closed' | 'session_expired' | 'error' | 'chat_message' | 'chat_deleted';
+  type: SyncEventType;
   data?: any;
 }) => void;
+
+const BLOCKED_USERS_STORAGE_KEY = 'caelix_sync_blocked_users_v1';
+
+export interface BlockedSyncUser {
+  userId: string;
+  userName: string;
+  blockedAt: number;
+}
 
 class SyncListeningService {
   private currentRoom: SyncRoomInfo | null = null;
@@ -26,6 +47,7 @@ class SyncListeningService {
   private pollInterval: any = null;
   private isAutoSyncingAudio: boolean = true;
   private personalVolume: number = 0.8; // Listener can set their own personal volume
+  private blockedUsers: Map<string, BlockedSyncUser> = new Map();
 
   constructor() {
     // Generate persistent temporary user id if none exists in session
@@ -39,6 +61,44 @@ class SyncListeningService {
     } catch {
       this.currentUserId = `usr_${Date.now()}`;
     }
+    this.loadBlockedUsers();
+  }
+
+  private loadBlockedUsers() {
+    try {
+      const raw = localStorage.getItem(BLOCKED_USERS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((item) => {
+            if (item && typeof item.userId === 'string') {
+              this.blockedUsers.set(item.userId, {
+                userId: item.userId,
+                userName: typeof item.userName === 'string' ? item.userName : 'Deelnemer',
+                blockedAt: typeof item.blockedAt === 'number' ? item.blockedAt : Date.now(),
+              });
+            }
+          });
+        }
+      }
+    } catch {}
+  }
+
+  private saveBlockedUsers() {
+    try {
+      localStorage.setItem(
+        BLOCKED_USERS_STORAGE_KEY,
+        JSON.stringify(Array.from(this.blockedUsers.values()))
+      );
+    } catch {}
+  }
+
+  public getBlockedUsers(): BlockedSyncUser[] {
+    return Array.from(this.blockedUsers.values());
+  }
+
+  public isUserBlocked(userId: string): boolean {
+    return this.blockedUsers.has(userId);
   }
 
   public getUserId(): string {
@@ -74,7 +134,7 @@ class SyncListeningService {
     };
   }
 
-  private notify(type: 'room_update' | 'audio_state' | 'reaction' | 'session_closed' | 'session_expired' | 'error' | 'chat_message' | 'chat_deleted', data?: any) {
+  private notify(type: SyncEventType, data?: any) {
     this.listeners.forEach((listener) => {
       try {
         listener({ type, data });
@@ -351,6 +411,82 @@ class SyncListeningService {
     }
   }
 
+  // 4e. Block a participant locally (and optionally remove from room if host)
+  public async blockUser(targetUserId: string, targetUserName: string, kickFromRoom: boolean = false) {
+    if (!targetUserId || targetUserId === this.currentUserId) return;
+
+    this.blockedUsers.set(targetUserId, {
+      userId: targetUserId,
+      userName: targetUserName || 'Deelnemer',
+      blockedAt: Date.now(),
+    });
+    this.saveBlockedUsers();
+    this.notify('blocked_users_updated', this.getBlockedUsers());
+
+    if (this.currentRoom) {
+      try {
+        await fetch('/api/sync-session/moderation/block', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            roomCode: this.currentRoom.roomCode,
+            userId: this.currentUserId,
+            targetUserId,
+            kickFromRoom: Boolean(kickFromRoom && this.isOrchestrator()),
+          }),
+        });
+      } catch {
+        // local block still remains active
+      }
+    }
+  }
+
+  public unblockUser(targetUserId: string) {
+    if (this.blockedUsers.delete(targetUserId)) {
+      this.saveBlockedUsers();
+      this.notify('blocked_users_updated', this.getBlockedUsers());
+    }
+  }
+
+  // 4f. Report inappropriate chat content or user
+  public async reportContent(params: {
+    targetUserId: string;
+    targetUserName: string;
+    messageId?: string;
+    reason: 'harassment' | 'inappropriate' | 'spam' | 'other';
+    details?: string;
+    alsoBlock?: boolean;
+  }): Promise<{ success: boolean; reportId?: string }> {
+    if (params.alsoBlock && params.targetUserId) {
+      await this.blockUser(params.targetUserId, params.targetUserName, false);
+    }
+    if (!this.currentRoom) {
+      return { success: true };
+    }
+    try {
+      const response = await fetch('/api/sync-session/moderation/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          roomCode: this.currentRoom.roomCode,
+          reporterId: this.currentUserId,
+          targetUserId: params.targetUserId,
+          targetUserName: params.targetUserName,
+          messageId: params.messageId,
+          reason: params.reason,
+          details: params.details?.trim().slice(0, 300),
+        }),
+      });
+      if (!response.ok) {
+        return { success: false };
+      }
+      const data = await response.json();
+      return { success: Boolean(data.success), reportId: data.reportId };
+    } catch {
+      return { success: false };
+    }
+  }
+
   // 5. Renew / Extend Code Expiration (Orchestrator only)
   public async renewCode(generateNewCode: boolean = false): Promise<string> {
     if (!this.currentRoom || !this.isOrchestrator()) return '';
@@ -607,6 +743,27 @@ Samen synchroon ontspannen, focussen of intervisie houden in realtime.`;
             soundEngine.stopRadio();
           } catch (err) {}
           this.notify('session_expired', parsed.data);
+          this.notify('room_update', null);
+        } catch {}
+      });
+
+      this.eventSource.addEventListener('moderation_report', (e: MessageEvent) => {
+        try {
+          const parsed = JSON.parse(e.data);
+          this.notify('moderation_report', parsed.data);
+        } catch {}
+      });
+
+      this.eventSource.addEventListener('participant_removed', (e: MessageEvent) => {
+        try {
+          const parsed = JSON.parse(e.data);
+          this.closeEventStream();
+          this.currentRoom = null;
+          try {
+            soundEngine.pause();
+            soundEngine.stopRadio();
+          } catch (err) {}
+          this.notify('participant_removed', parsed.data);
           this.notify('room_update', null);
         } catch {}
       });

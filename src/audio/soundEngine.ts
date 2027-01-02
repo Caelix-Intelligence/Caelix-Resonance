@@ -788,38 +788,74 @@ class ProceduralSoundEngine {
 
     const candidates = [proxyUrl, directUrl, fallbackProxyUrl, channel.fallbackStreamUrl].filter(Boolean) as string[];
     let currentCandidateIndex = 0;
+    let lastAdvancedFromIndex = -1;
+    let candidateTimeout: number | null = null;
 
-    const tryNextCandidate = async () => {
-      if (currentSession !== this.radioSessionCounter) return;
-      currentCandidateIndex++;
-      if (currentCandidateIndex < candidates.length) {
-        const nextUrl = candidates[currentCandidateIndex];
-        console.debug(`[Radio] Trying stream candidate [${currentCandidateIndex + 1}/${candidates.length}]:`, nextUrl);
-        try {
-          audio.src = nextUrl;
-          await audio.play();
-          if (currentSession === this.radioSessionCounter) {
-            this.isRadioPlaying = true;
-            this.isRadioLoading = false;
-            this.radioError = null;
-            this.fadeInRadioAudio(audio, this.mixer.masterVolume);
-            this.notifyRadioStatus();
-          }
-        } catch (e) {
-          console.debug('[Radio] Candidate play rejected, trying next:', e);
-          tryNextCandidate();
-        }
-      } else {
-        if (currentSession === this.radioSessionCounter) {
-          this.isRadioLoading = false;
-          this.isRadioPlaying = false;
-          this.notifyRadioStatus({ error: `Stream van "${channel.title}" reageert niet. Probeer opnieuw of schakel naar een lokale soundscape.` });
-        }
+    const clearCandidateTimeout = () => {
+      if (candidateTimeout !== null) {
+        window.clearTimeout(candidateTimeout);
+        candidateTimeout = null;
       }
+    };
+
+    const startCandidate = async (index: number) => {
+      if (currentSession !== this.radioSessionCounter) return;
+      clearCandidateTimeout();
+      currentCandidateIndex = index;
+
+      if (index >= candidates.length) {
+        this.isRadioLoading = false;
+        this.isRadioPlaying = false;
+        this.notifyRadioStatus({
+          error: `Stream van "${channel.title}" reageert niet. Probeer opnieuw of schakel naar een lokale soundscape.`,
+        });
+        return;
+      }
+
+      const nextUrl = candidates[index];
+      console.debug(`[Radio] Trying stream candidate [${index + 1}/${candidates.length}]:`, nextUrl);
+
+      candidateTimeout = window.setTimeout(() => {
+        if (currentSession !== this.radioSessionCounter) return;
+        if (!this.isRadioPlaying && currentCandidateIndex === index) {
+          console.warn(`[Radio] Candidate [${index + 1}] timed out, advancing.`);
+          advanceFrom(index);
+        }
+      }, 9000);
+
+      try {
+        audio.src = nextUrl;
+        audio.load();
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          await playPromise;
+        }
+        if (currentSession === this.radioSessionCounter && currentCandidateIndex === index) {
+          clearCandidateTimeout();
+          this.isRadioPlaying = true;
+          this.isRadioLoading = false;
+          this.radioError = null;
+          this.fadeInRadioAudio(audio, this.mixer.masterVolume);
+          this.notifyRadioStatus();
+        }
+      } catch (e) {
+        if (currentSession !== this.radioSessionCounter) return;
+        console.debug(`[Radio] Candidate [${index + 1}] play rejected, advancing:`, e);
+        advanceFrom(index);
+      }
+    };
+
+    const advanceFrom = (failedIndex: number) => {
+      if (currentSession !== this.radioSessionCounter) return;
+      if (lastAdvancedFromIndex >= failedIndex) return; // Prevent double-advance from onerror + play() catch
+      lastAdvancedFromIndex = failedIndex;
+      clearCandidateTimeout();
+      void startCandidate(failedIndex + 1);
     };
 
     audio.onplaying = () => {
       if (currentSession !== this.radioSessionCounter) return;
+      clearCandidateTimeout();
       this.isRadioPlaying = true;
       this.isRadioLoading = false;
       this.radioError = null;
@@ -836,27 +872,10 @@ class ProceduralSoundEngine {
     audio.onerror = (e) => {
       if (currentSession !== this.radioSessionCounter) return;
       console.warn('[Radio] Audio element error event, advancing candidate:', e);
-      tryNextCandidate();
+      advanceFrom(currentCandidateIndex);
     };
 
-    try {
-      audio.src = candidates[0];
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        await playPromise;
-      }
-      if (currentSession === this.radioSessionCounter) {
-        this.isRadioPlaying = true;
-        this.isRadioLoading = false;
-        this.radioError = null;
-        this.fadeInRadioAudio(audio, this.mixer.masterVolume);
-        this.notifyRadioStatus();
-      }
-    } catch (playErr) {
-      if (currentSession !== this.radioSessionCounter) return;
-      console.warn('[Radio] Initial play attempt error, advancing candidate:', playErr);
-      tryNextCandidate();
-    }
+    void startCandidate(0);
   }
 
   public pauseRadio() {

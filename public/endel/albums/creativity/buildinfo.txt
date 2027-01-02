@@ -1,4 +1,0 @@
-studioVersion: 1.0.147 309
-dataCommit: 452bf79b99a2092a999babeaa5e2883fd133a6e6
-filePath: no path
-buildDate: 16:28:25 24/05/2024

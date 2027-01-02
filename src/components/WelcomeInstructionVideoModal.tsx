@@ -5,6 +5,7 @@ import {
   FastForward,
   ExternalLink,
   CheckCircle2,
+  KeyRound,
 } from 'lucide-react';
 import {
   DEFAULT_WELCOME_VIDEO_ID,
@@ -17,6 +18,7 @@ import { SupportedLanguage } from '../types';
 interface WelcomeInstructionVideoModalProps {
   isOpen: boolean;
   onCloseAndResume: () => void;
+  onOpenMasterLogin?: () => void;
   videoId?: string;
   language?: SupportedLanguage;
 }
@@ -24,6 +26,7 @@ interface WelcomeInstructionVideoModalProps {
 export const WelcomeInstructionVideoModal: React.FC<WelcomeInstructionVideoModalProps> = ({
   isOpen,
   onCloseAndResume,
+  onOpenMasterLogin,
   videoId = DEFAULT_WELCOME_VIDEO_ID,
   language: propLanguage,
 }) => {
@@ -254,16 +257,30 @@ export const WelcomeInstructionVideoModal: React.FC<WelcomeInstructionVideoModal
       )}
 
       {/* Top Action Controls Bar: NO video title or subtitle header */}
-      <header className="relative z-40 p-4 sm:p-5 flex items-center justify-end gap-3 bg-gradient-to-b from-black via-black/60 to-transparent">
+      <header className="relative z-40 p-4 sm:p-5 flex flex-wrap items-center justify-end gap-2.5 bg-gradient-to-b from-black via-black/60 to-transparent">
+        {onOpenMasterLogin && (
+          <button
+            type="button"
+            onClick={() => {
+              onCloseAndResume();
+              onOpenMasterLogin();
+            }}
+            className="min-h-[44px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-400/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 text-xs font-semibold backdrop-blur-md transition cursor-pointer"
+          >
+            <KeyRound className="w-4 h-4 shrink-0" />
+            <span>Account / Reviewer Login</span>
+          </button>
+        )}
+
         {/* Sound / Unmute Button */}
         <button
           type="button"
           onClick={toggleSound}
           aria-label={isMuted ? 'Geluid aanzetten' : 'Geluid dempen'}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold backdrop-blur-md transition-all shadow-md ${
+          className={`min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold backdrop-blur-md transition-all shadow-md cursor-pointer ${
             isMuted
-              ? 'bg-amber-500/20 border-amber-500/40 text-amber-900 dark:text-amber-300 hover:bg-amber-500/30'
-              : 'bg-zinc-200 dark:bg-zinc-800/80 border-zinc-300 dark:border-zinc-700/80 text-zinc-900 dark:text-zinc-200 hover:bg-zinc-300 dark:hover:bg-zinc-700/90'
+              ? 'bg-amber-500/20 border-amber-500/40 text-amber-200 hover:bg-amber-500/30'
+              : 'bg-zinc-800/80 border-zinc-700/80 text-zinc-100 hover:bg-zinc-700/90'
           }`}
         >
           {isMuted ? <VolumeX className="w-4 h-4 text-amber-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
@@ -278,7 +295,7 @@ export const WelcomeInstructionVideoModal: React.FC<WelcomeInstructionVideoModal
         <button
           type="button"
           onClick={handleCompleteAndResume}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-200 dark:hover:bg-zinc-800 dark:hover:bg-zinc-200 font-bold text-xs transition-all shadow-xl active:scale-95 cursor-pointer"
+          className="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 font-bold text-xs transition-all shadow-xl active:scale-95 cursor-pointer"
           title="Overslaan en doorgaan met de installatie"
         >
           <span>{t.welcomeVideo?.skipAndContinue || 'Overslaan & Installatie Hervatten'}</span>

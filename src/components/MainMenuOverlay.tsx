@@ -27,11 +27,14 @@ import {
   ChevronDown,
   ChevronUp,
   Cpu,
+  KeyRound,
+  CheckCircle2,
 } from 'lucide-react';
 import { UserProfile } from '../types';
 import { useTranslation } from '../i18n/LanguageContext';
 import { ProBadge } from './ProBadge';
 import { subscriptionTierService } from '../services/subscriptionTierService';
+import { masterAuthService, MasterAuthState } from '../services/masterAuthService';
 import { ActiveAppAccessMode } from '../types/subscription';
 
 interface MainMenuOverlayProps {
@@ -70,14 +73,23 @@ export const MainMenuOverlay: React.FC<MainMenuOverlayProps> = ({
   const [accessMode, setAccessMode] = useState<ActiveAppAccessMode>(() =>
     subscriptionTierService.getActiveMode()
   );
+  const [masterAuth, setMasterAuth] = useState<MasterAuthState>(() => masterAuthService.getState());
 
   useEffect(() => {
-    return subscriptionTierService.subscribe((mode) => {
+    const unsubTier = subscriptionTierService.subscribe((mode) => {
       setAccessMode(mode);
     });
+    const unsubAuth = masterAuthService.subscribe((state) => {
+      setMasterAuth(state);
+    });
+    return () => {
+      unsubTier();
+      unsubAuth();
+    };
   }, []);
 
   const menuItemLabels: Record<string, string> = {
+    masterAccount: 'Hoofdaccount / Reviewer Login',
     profile: t.menu?.items?.profile?.title || 'Profiel & Werkgever',
     securitySettings: t.menu?.items?.securitySettings?.title || 'Beveiliging & Privacy',
     lockApp: t.menu?.items?.lockApp?.title || 'App Vergrendeling',
@@ -196,16 +208,21 @@ export const MainMenuOverlay: React.FC<MainMenuOverlayProps> = ({
   };
 
   const trialStatus = subscriptionTierService.getTrialStatus();
+  const partnerLicense = subscriptionTierService.getPartnerLicense();
   const subscriptionBannerTitle =
-    accessMode === 'beta_all_access'
+    masterAuth.isAuthenticated && accessMode === 'professional'
+      ? 'Master Account · Professional'
+      : partnerLicense
+      ? `Partner Licentie · PRO (${partnerLicense.devicesUsed}/${partnerLicense.maxDevices})`
+      : accessMode === 'beta_all_access'
       ? 'Beta: Alle Opties Vrij'
       : accessMode === 'basis'
-      ? trialStatus.isActive
-        ? `Basis Proef: ${trialStatus.daysRemaining}d ${trialStatus.hoursRemaining}u over`
-        : 'Pakket: Basis (€ 3,99)'
+      ? trialStatus.isActive && trialStatus.registeredEmail
+        ? `14d Proef (PRO): ${trialStatus.daysRemaining}d ${trialStatus.hoursRemaining}u over`
+        : 'Pakket: Basis (€ 1,99 / € 2,99)'
       : accessMode === 'standaard'
-      ? 'Pakket: Standaard (€ 9,99)'
-      : 'Pakket: Professional (€ 29,99)';
+      ? 'Pakket: Standaard (€ 7,99)'
+      : 'Pakket: Professional (€ 17,99)';
 
   const neutralItemBorder = isDarkTheme
     ? 'border-zinc-800 hover:border-zinc-600'
@@ -299,7 +316,7 @@ export const MainMenuOverlay: React.FC<MainMenuOverlayProps> = ({
                 <ProBadge size="xs" />
               </div>
               <p className={`text-[10px] truncate ${isDarkTheme ? 'text-zinc-300' : 'text-zinc-700'}`}>
-                Basis (€ 3,99 • 14d gratis) &bull; Standaard (€ 9,99) &bull; Pro (€ 29,99)
+                Basis (€ 1,99/€ 2,99) &bull; Standaard (€ 7,99) &bull; Pro (€ 17,99) · incl. 21% btw
               </p>
             </div>
           </div>
@@ -311,6 +328,63 @@ export const MainMenuOverlay: React.FC<MainMenuOverlayProps> = ({
             }`}
           >
             Beheer
+          </span>
+        </button>
+
+        {/* Hoofdaccount / Google Play Reviewer Login Banner (Always Unlocked) */}
+        <button
+          onClick={() => onOpenModal('masterAccount')}
+          className={`mb-4 w-full min-h-[52px] p-2.5 rounded-2xl border flex items-center justify-between text-left text-xs transition cursor-pointer ${
+            masterAuth.isAuthenticated
+              ? isDarkTheme
+                ? 'border-emerald-500/40 bg-emerald-950/25 hover:border-emerald-400'
+                : 'border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-zinc-950'
+              : isDarkTheme
+              ? 'border-zinc-800 bg-zinc-900/70 hover:border-zinc-600'
+              : 'border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-950'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={`p-1.5 rounded-xl shrink-0 ${
+                masterAuth.isAuthenticated
+                  ? isDarkTheme
+                    ? 'bg-emerald-500/20 text-emerald-400'
+                    : 'bg-emerald-200 text-emerald-900'
+                  : isDarkTheme
+                  ? 'bg-zinc-800 text-zinc-300'
+                  : 'bg-zinc-200 text-zinc-800'
+              }`}
+            >
+              {masterAuth.isAuthenticated ? (
+                <CheckCircle2 className="w-4 h-4" />
+              ) : (
+                <KeyRound className="w-4 h-4" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <span className="font-bold block truncate">
+                Hoofdaccount / Reviewer Login
+              </span>
+              <span className={`text-[10px] block truncate ${subTextClass}`}>
+                {masterAuth.isAuthenticated
+                  ? `${masterAuth.email} · Professional actief`
+                  : 'Admin & Google Play Review · Sign In'}
+              </span>
+            </div>
+          </div>
+          <span
+            className={`text-[10px] font-semibold px-2 py-1 rounded-lg border shrink-0 ${
+              masterAuth.isAuthenticated
+                ? isDarkTheme
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                  : 'bg-emerald-200 text-emerald-950 border-emerald-400'
+                : isDarkTheme
+                ? 'bg-zinc-800 text-zinc-200 border-zinc-700'
+                : 'bg-white text-zinc-900 border-zinc-300'
+            }`}
+          >
+            {masterAuth.isAuthenticated ? 'Actief' : 'Inloggen'}
           </span>
         </button>
 

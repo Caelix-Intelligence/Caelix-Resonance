@@ -8,6 +8,19 @@ import {
   SyncChatMessage
 } from '../types.ts';
 
+interface SyncModerationReport {
+  id: string;
+  roomCode: string;
+  reporterId: string;
+  reporterName: string;
+  targetUserId: string;
+  targetUserName: string;
+  messageId?: string;
+  reason: string;
+  details?: string;
+  createdAt: number;
+}
+
 interface InternalSyncRoom {
   roomCode: string;
   hostId: string;
@@ -23,6 +36,8 @@ interface InternalSyncRoom {
   sseClients: Map<string, Response>;
   recentReactions: SyncReaction[];
   chatMessages: SyncChatMessage[];
+  kickedUserIds: Set<string>;
+  reports: SyncModerationReport[];
 }
 
 const activeRooms = new Map<string, InternalSyncRoom>();
@@ -171,6 +186,8 @@ export function setupSyncSessionRoutes(app: Express) {
         sseClients: new Map(),
         recentReactions: [],
         chatMessages: [],
+        kickedUserIds: new Set(),
+        reports: [],
       };
 
       activeRooms.set(roomCode, room);
@@ -213,6 +230,12 @@ export function setupSyncSessionRoutes(app: Express) {
       if (now > room.expiresAt) {
         return res.status(410).json({ 
           error: `De code ${roomCode} is verlopen (geldigheidsduur van 15 minuten verstreken). Vraag de teamleider om de code te vernieuwen.` 
+        });
+      }
+
+      if (room.kickedUserIds.has(userId)) {
+        return res.status(403).json({
+          error: 'Je toegang tot deze sessie is geblokkeerd door de host.',
         });
       }
 
@@ -389,6 +412,10 @@ export function setupSyncSessionRoutes(app: Express) {
         return res.status(404).json({ error: 'Sessie niet gevonden' });
       }
 
+      if (room.kickedUserIds.has(userId)) {
+        return res.status(403).json({ error: 'Je bent geblokkeerd in deze sessie.' });
+      }
+
       if (!text || !text.trim()) {
         return res.status(400).json({ error: 'Berichttekst mag niet leeg zijn' });
       }
@@ -451,6 +478,138 @@ export function setupSyncSessionRoutes(app: Express) {
       return res.status(404).json({ error: 'Bericht niet gevonden' });
     } catch (e: any) {
       return res.status(500).json({ error: 'Fout bij verwijderen bericht' });
+    }
+  });
+
+  // 4e. Report User or Chat Content (Google Play UGC Compliance)
+  app.post('/api/sync-session/moderation/report', (req: Request, res: Response) => {
+    try {
+      const {
+        roomCode: rawCode,
+        reporterId,
+        targetUserId,
+        targetUserName,
+        messageId,
+        reason,
+        details,
+      } = req.body || {};
+
+      const roomCode = normalizeCode(typeof rawCode === 'string' ? rawCode : '');
+      const room = activeRooms.get(roomCode);
+      if (!room) {
+        return res.status(404).json({ error: 'Sessie niet gevonden' });
+      }
+
+      if (typeof reporterId !== 'string' || typeof targetUserId !== 'string' || !reporterId || !targetUserId) {
+        return res.status(400).json({ error: 'Ongeldige meldingsgegevens' });
+      }
+
+      const allowedReasons = ['harassment', 'inappropriate', 'spam', 'other'];
+      const cleanReason = typeof reason === 'string' && allowedReasons.includes(reason) ? reason : 'other';
+      const cleanDetails = typeof details === 'string' ? details.trim().slice(0, 300) : '';
+      const reporter = room.participants.get(reporterId);
+      const target = room.participants.get(targetUserId);
+
+      const report: SyncModerationReport = {
+        id: `rep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        roomCode,
+        reporterId,
+        reporterName: reporter?.name || 'Deelnemer',
+        targetUserId,
+        targetUserName: target?.name || (typeof targetUserName === 'string' ? targetUserName.slice(0, 80) : 'Deelnemer'),
+        messageId: typeof messageId === 'string' ? messageId.slice(0, 80) : undefined,
+        reason: cleanReason,
+        details: cleanDetails || undefined,
+        createdAt: Date.now(),
+      };
+
+      room.reports.push(report);
+      if (room.reports.length > 50) {
+        room.reports.shift();
+      }
+
+      // Notify session host / moderator via SSE so they can take immediate action
+      const hostSse = room.sseClients.get(room.hostId);
+      if (hostSse) {
+        try {
+          const payload = JSON.stringify({
+            type: 'moderation_report',
+            data: {
+              reportId: report.id,
+              targetUserId: report.targetUserId,
+              targetUserName: report.targetUserName,
+              messageId: report.messageId,
+              reason: report.reason,
+            },
+            timestamp: Date.now(),
+          });
+          hostSse.write(`event: moderation_report\ndata: ${payload}\n\n`);
+        } catch {
+          // ignore broken host SSE
+        }
+      }
+
+      return res.json({
+        success: true,
+        reportId: report.id,
+      });
+    } catch {
+      return res.status(500).json({ error: 'Fout bij verwerken melding' });
+    }
+  });
+
+  // 4f. Block / Remove Disruptive User (Host can remove from session; listeners hide locally)
+  app.post('/api/sync-session/moderation/block', (req: Request, res: Response) => {
+    try {
+      const {
+        roomCode: rawCode,
+        userId,
+        targetUserId,
+        kickFromRoom,
+      } = req.body || {};
+
+      const roomCode = normalizeCode(typeof rawCode === 'string' ? rawCode : '');
+      const room = activeRooms.get(roomCode);
+      if (!room) {
+        return res.status(404).json({ error: 'Sessie niet gevonden' });
+      }
+
+      if (typeof userId !== 'string' || typeof targetUserId !== 'string' || !targetUserId) {
+        return res.status(400).json({ error: 'Ongeldige blokkeeractie' });
+      }
+
+      // If the host requests removal, kick participant and remove their chat messages
+      if (kickFromRoom && userId === room.hostId && targetUserId !== room.hostId) {
+        room.kickedUserIds.add(targetUserId);
+        room.participants.delete(targetUserId);
+        room.chatMessages = room.chatMessages.filter((m) => m.userId !== targetUserId);
+
+        const targetSse = room.sseClients.get(targetUserId);
+        if (targetSse) {
+          try {
+            const payload = JSON.stringify({
+              type: 'participant_removed',
+              data: { message: 'Je bent door de host uit deze sessie verwijderd.' },
+              timestamp: Date.now(),
+            });
+            targetSse.write(`event: participant_removed\ndata: ${payload}\n\n`);
+            targetSse.end();
+          } catch {
+            // ignore
+          }
+          room.sseClients.delete(targetUserId);
+        }
+
+        broadcastToRoom(room, 'participant_update', {
+          event: 'kick',
+          userId: targetUserId,
+          participants: Array.from(room.participants.values()),
+        });
+      }
+
+      return res.json({ success: true });
+    } catch {
+      return res.status(500).json({ error: 'Fout bij blokkeren deelnemer' });
     }
   });
 

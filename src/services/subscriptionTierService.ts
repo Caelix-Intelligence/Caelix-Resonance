@@ -1,7 +1,16 @@
-import { ActiveAppAccessMode, LocalTrialStatus, SubscriptionTier, SubscriptionTierDefinition } from '../types/subscription';
+import {
+  ActiveAppAccessMode,
+  LocalTrialStatus,
+  PartnerLicenseStatus,
+  SubscriptionTier,
+  SubscriptionTierDefinition,
+} from '../types/subscription';
 
 const STORAGE_KEY = 'caelix_subscription_mode_v1';
-const TRIAL_STORAGE_KEY = 'caelix_local_trial_state_v1';
+const TRIAL_STORAGE_KEY = 'caelix_local_trial_state_v2';
+const DEVICE_ID_STORAGE_KEY = 'caelix_device_id_v1';
+const PARTNER_LICENSE_STORAGE_KEY = 'caelix_partner_license_v1';
+
 const TRIAL_DURATION_DAYS = 14;
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_DAY = 24 * MS_PER_HOUR;
@@ -18,6 +27,7 @@ export const BASIS_MENU_ITEM_IDS = [
   'subscription',
   'subscriptions',
   'pro',
+  'masterAccount',
 ];
 
 export const STANDAARD_MENU_ITEM_IDS = [
@@ -34,25 +44,29 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionTier, SubscriptionTierDefini
     name: 'Basis',
     tagline: 'De 4 essentiële soundscapes & basis-profielbeheer',
     badgeLabel: 'Basis',
-    price: '€ 3,99',
-    priceAmount: 3.99,
+    price: '€ 1,99',
+    priceAmount: 1.99,
+    regularPrice: '€ 2,99',
+    regularPriceAmount: 2.99,
+    promoLabel: 'Tijdelijk introductietarief (daarna € 2,99/mnd)',
+    vatNotice: 'incl. 21% Nederlandse btw',
     billingPeriod: 'per maand',
-    trialInfo: '14 dagen gratis proefperiode',
+    trialInfo: '14 dagen gratis proef (Basis, Standaard & Professional)',
     trialDays: 14,
     description:
-      'Bevat de 4 vaste kern-soundscapes (Rust, Focus, Slaap, Beweging) en het gebruikersprofiel. Inclusief 14 dagen gratis proefperiode (100% lokaal op dit toestel). Alle geavanceerde Pro-opties zijn vergrendeld.',
+      'Tijdelijk € 1,99 per maand (daarna € 2,99 per maand incl. 21% btw). Inclusief een eenmalige gratis proefperiode van 14 dagen met toegang tot Basis, Standaard en Professional op je geregistreerde e-mailadres. Na 14 dagen valt het abonnement automatisch terug op Basis (€ 2,99/mnd), tenzij je uiterlijk binnen 24 uur vóór afloop verlengt of opzegt via Google Play Store.',
     soundscapesSummary: '4 kern-soundscapes (Rust, Focus, Slaap, Beweging)',
     features: [
-      '14 dagen gratis proefperiode (100% lokaal)',
+      'Tijdelijk € 1,99/mnd (daarna € 2,99/mnd incl. 21% btw)',
+      '14 dagen gratis proef incl. Basis, Standaard & Professional',
+      'Eenmalig geldig onder je geregistreerde e-mailadres',
       '4 Kern Soundscapes: Rust, Focus, Slaap, Beweging',
-      'Gebruikersprofiel & persoonlijke gegevens',
-      'Taalkeuze & lokale privacy-instellingen',
-      'App Info & medische disclaimer',
-      'Lokale app-vergrendeling (Pincode/Biometrie)',
+      'Gebruikersprofiel, taalkeuze & lokale privacy-instellingen',
+      'Lokale app-vergrendeling (Pincode/Biometrie) & App Info',
     ],
     excludedFeatures: [
-      'Overige soundscapes & Solfeggio frequenties',
-      '24/7 Autonoom Radio & Live Streaming Deck',
+      'Overige soundscapes & Solfeggio frequenties (na proefperiode)',
+      '24/7 Autonoom Radio & Live Streaming Deck (na proefperiode)',
       'Synchronized Listening (Samen Luisteren)',
       'Videomodule, AI Geluidsplan & Wearables',
     ],
@@ -62,14 +76,16 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionTier, SubscriptionTierDefini
     name: 'Standaard',
     tagline: 'Uitgebreide soundscape-collectie met 5 tracks per categorie',
     badgeLabel: 'Standaard',
-    price: '€ 9,99',
-    priceAmount: 9.99,
+    price: '€ 7,99',
+    priceAmount: 7.99,
+    vatNotice: 'incl. 21% Nederlandse btw',
     billingPeriod: 'per maand',
     description:
-      'Alle mogelijkheden van de Basis-versie, uitgebreid met 5 zorgvuldig geselecteerde soundscapes per hoofdcategorie (Rust, Focus, Slaap, Beweging) plus thema-, timer- en mixerinstellingen.',
+      'Alle mogelijkheden van Basis, uitgebreid met 5 zorgvuldig geselecteerde soundscapes per hoofdcategorie (Rust, Focus, Slaap, Beweging) plus thema-, timer- en mixerinstellingen. € 7,99 per maand incl. 21% Nederlandse btw.',
     soundscapesSummary: '20 soundscapes (5 per categorie: Rust, Focus, Slaap, Beweging)',
     features: [
-      'Alles uit de Basis-versie',
+      '€ 7,99 per maand incl. 21% Nederlandse btw',
+      'Alles uit het Basis-abonnement',
       '5 Soundscapes voor Rust & Ontspanning',
       '5 Soundscapes voor Focus & Concentratie',
       '5 Soundscapes voor Slaap & Nachtrust',
@@ -88,20 +104,22 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionTier, SubscriptionTierDefini
     name: 'Professional',
     tagline: 'Onbeperkte toegang tot alle modules, radio, sync & AI-engines',
     badgeLabel: 'PRO',
-    price: '€ 29,99',
-    priceAmount: 29.99,
+    price: '€ 17,99',
+    priceAmount: 17.99,
+    vatNotice: 'incl. 21% Nederlandse btw',
     billingPeriod: 'per maand',
     isPopular: true,
     description:
-      'De complete Caelix Resonance suite zonder enige beperking. Inclusief alle soundscapes, 24/7 Autonoom Radio, Synchronized Listening, Welzijnsdashboard, video’s en geavanceerde hardware.',
+      'De complete Caelix Resonance suite zonder enige beperking voor € 17,99 per maand incl. 21% Nederlandse btw. Gratis onbeperkt beschikbaar voor partners, bekenden en leveranciers via een goedgekeurde licentiecode (max. 2 apparaten onder hetzelfde e-mailadres).',
     soundscapesSummary: 'Onbeperkt: Alle soundscapes, scenario’s, albums & 24/7 live radio',
     features: [
+      '€ 17,99 per maand incl. 21% Nederlandse btw',
+      'Gratis voor partners, bekenden & leveranciers via licentiecode',
       'Alle 35+ soundscapes, Solfeggio frequenties & natuur-biomen',
-      '14 Caelix Scenarios & 16 Opus/FLAC Stems Albums',
+      '14 Caelix Scenarios & 15 Opus Stems Albums',
       '24/7 Autonoom Radio & Live Streaming Deck',
       'Synchronized Listening (Samen Luisteren / Intervisie)',
-      'Welzijnsdashboard & Persoonlijk AI Geluidsplan',
-      'Geavanceerde Hardware (Smartwatch, XR Bril & Smart Home)',
+      'Welzijnsdashboard, AI Geluidsplan & Geavanceerde Hardware',
     ],
   },
 };
@@ -110,13 +128,32 @@ type SubscriptionSubscriber = (mode: ActiveAppAccessMode) => void;
 
 interface StoredTrialState {
   startedAt: number | null;
+  endsAt: number | null;
   durationDays: number;
+  registeredEmail: string | null;
+}
+
+function generateLocalDeviceId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `dev_${crypto.randomUUID().replace(/-/g, '')}`;
+    }
+  } catch {}
+  return `dev_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 }
 
 class SubscriptionTierService {
   private static instance: SubscriptionTierService;
-  private activeMode: ActiveAppAccessMode = 'beta_all_access';
-  private trialState: StoredTrialState = { startedAt: null, durationDays: TRIAL_DURATION_DAYS };
+  private activeMode: ActiveAppAccessMode = 'basis';
+  private masterAccountActive: boolean = false;
+  private partnerLicense: PartnerLicenseStatus | null = null;
+  private deviceId: string = '';
+  private trialState: StoredTrialState = {
+    startedAt: null,
+    endsAt: null,
+    durationDays: TRIAL_DURATION_DAYS,
+    registeredEmail: null,
+  };
   private subscribers: Set<SubscriptionSubscriber> = new Set();
 
   private constructor() {
@@ -132,26 +169,38 @@ class SubscriptionTierService {
 
   private loadFromStorage() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (
-        saved === 'beta_all_access' ||
-        saved === 'basis' ||
-        saved === 'standaard' ||
-        saved === 'professional'
-      ) {
-        this.activeMode = saved;
+      let storedDeviceId = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+      if (!storedDeviceId || storedDeviceId.length < 8) {
+        storedDeviceId = generateLocalDeviceId();
+        localStorage.setItem(DEVICE_ID_STORAGE_KEY, storedDeviceId);
       }
+      this.deviceId = storedDeviceId;
+
+      const rawPartner = localStorage.getItem(PARTNER_LICENSE_STORAGE_KEY);
+      if (rawPartner) {
+        const parsed = JSON.parse(rawPartner) as PartnerLicenseStatus;
+        if (parsed && parsed.id && parsed.email && parsed.tier === 'professional') {
+          this.partnerLicense = parsed;
+        }
+      }
+
       const rawTrial = localStorage.getItem(TRIAL_STORAGE_KEY);
       if (rawTrial) {
         const parsed = JSON.parse(rawTrial);
         if (parsed && (typeof parsed.startedAt === 'number' || parsed.startedAt === null)) {
           this.trialState = {
             startedAt: parsed.startedAt,
+            endsAt: typeof parsed.endsAt === 'number' ? parsed.endsAt : null,
             durationDays: typeof parsed.durationDays === 'number' ? parsed.durationDays : TRIAL_DURATION_DAYS,
+            registeredEmail: typeof parsed.registeredEmail === 'string' ? parsed.registeredEmail : null,
           };
         }
       }
-    } catch {}
+
+      this.recomputeEffectiveMode();
+    } catch {
+      this.activeMode = 'basis';
+    }
   }
 
   private saveTrialState() {
@@ -160,37 +209,166 @@ class SubscriptionTierService {
     } catch {}
   }
 
+  private savePartnerLicense() {
+    try {
+      if (this.partnerLicense) {
+        localStorage.setItem(PARTNER_LICENSE_STORAGE_KEY, JSON.stringify(this.partnerLicense));
+      } else {
+        localStorage.removeItem(PARTNER_LICENSE_STORAGE_KEY);
+      }
+    } catch {}
+  }
+
+  private recomputeEffectiveMode() {
+    if (this.masterAccountActive) {
+      return; // Master account controls activeMode directly
+    }
+    if (this.partnerLicense) {
+      this.activeMode = 'professional';
+      return;
+    }
+    // After 14-day trial expires (or before claiming), base tier is Basis
+    this.activeMode = 'basis';
+    try {
+      localStorage.setItem(STORAGE_KEY, 'basis');
+    } catch {}
+  }
+
+  public getDeviceId(): string {
+    return this.deviceId;
+  }
+
+  public getPartnerLicense(): PartnerLicenseStatus | null {
+    return this.partnerLicense ? { ...this.partnerLicense } : null;
+  }
+
+  public hasPartnerLicense(): boolean {
+    return Boolean(this.partnerLicense);
+  }
+
+  public isMasterAccountActive(): boolean {
+    return this.masterAccountActive;
+  }
+
+  public setMasterAccountActive(enabled: boolean) {
+    const changed = this.masterAccountActive !== enabled;
+    this.masterAccountActive = enabled;
+    if (enabled) {
+      this.activeMode = 'professional';
+    } else if (changed) {
+      this.recomputeEffectiveMode();
+    }
+    this.notify();
+  }
+
   public getActiveMode(): ActiveAppAccessMode {
     return this.activeMode;
   }
 
   public setActiveMode(mode: ActiveAppAccessMode) {
+    // Only authenticated master account can switch freely to elevated/beta test modes
+    if (!this.masterAccountActive && mode !== 'basis') {
+      return;
+    }
     this.activeMode = mode;
-    try {
-      localStorage.setItem(STORAGE_KEY, mode);
-    } catch {}
+    if (!this.masterAccountActive) {
+      try {
+        localStorage.setItem(STORAGE_KEY, mode);
+      } catch {}
+    }
     this.notify();
   }
 
-  public startFreeTrial() {
-    this.trialState = {
-      startedAt: Date.now(),
-      durationDays: TRIAL_DURATION_DAYS,
-    };
-    this.saveTrialState();
-    this.activeMode = 'basis';
+  public async activatePartnerLicense(
+    code: string,
+    email: string
+  ): Promise<{ success: boolean; error?: string; license?: PartnerLicenseStatus }> {
     try {
-      localStorage.setItem(STORAGE_KEY, 'basis');
-    } catch {}
+      const res = await fetch('/api/licenses/activate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: code.trim(),
+          email: email.trim(),
+          deviceId: this.deviceId,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success || !data.license) {
+        return {
+          success: false,
+          error: data.error || 'Activeren van licentiecode mislukt. Controleer code en e-mailadres.',
+        };
+      }
+
+      this.partnerLicense = data.license as PartnerLicenseStatus;
+      this.savePartnerLicense();
+      this.recomputeEffectiveMode();
+      this.notify();
+      return { success: true, license: this.getPartnerLicense()! };
+    } catch {
+      return {
+        success: false,
+        error: 'Geen verbinding met de licentieserver. Probeer het later opnieuw.',
+      };
+    }
+  }
+
+  public deactivatePartnerLicense() {
+    this.partnerLicense = null;
+    this.savePartnerLicense();
+    this.recomputeEffectiveMode();
     this.notify();
+  }
+
+  public async claimRegisteredFreeTrial(
+    email: string
+  ): Promise<{ success: boolean; error?: string; alreadyActive?: boolean }> {
+    try {
+      const res = await fetch('/api/licenses/trial/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          deviceId: this.deviceId,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success || !data.trial) {
+        return {
+          success: false,
+          error: data.error || 'Kan de eenmalige 14-dagen proefperiode niet starten.',
+        };
+      }
+
+      this.trialState = {
+        startedAt: data.trial.startedAt,
+        endsAt: data.trial.endsAt,
+        durationDays: data.trial.durationDays || TRIAL_DURATION_DAYS,
+        registeredEmail: data.trial.email,
+      };
+      this.saveTrialState();
+      this.recomputeEffectiveMode();
+      this.notify();
+      return { success: true, alreadyActive: Boolean(data.alreadyActive) };
+    } catch {
+      return {
+        success: false,
+        error: 'Geen verbinding met de server. Probeer het opnieuw.',
+      };
+    }
   }
 
   public resetTrialForDemo() {
+    if (!this.masterAccountActive) return;
     this.trialState = {
       startedAt: null,
+      endsAt: null,
       durationDays: TRIAL_DURATION_DAYS,
+      registeredEmail: null,
     };
     this.saveTrialState();
+    this.recomputeEffectiveMode();
     this.notify();
   }
 
@@ -207,11 +385,13 @@ class SubscriptionTierService {
         hoursRemaining: 0,
         percentRemaining: 100,
         durationDays,
+        registeredEmail: this.trialState.registeredEmail,
+        includesAllTiers: true,
       };
     }
 
     const totalMs = durationDays * MS_PER_DAY;
-    const endsAt = this.trialState.startedAt + totalMs;
+    const endsAt = this.trialState.endsAt || this.trialState.startedAt + totalMs;
     const remainingMs = Math.max(0, endsAt - Date.now());
     const isExpired = remainingMs <= 0;
     const daysRemaining = Math.floor(remainingMs / MS_PER_DAY);
@@ -228,32 +408,36 @@ class SubscriptionTierService {
       hoursRemaining,
       percentRemaining,
       durationDays,
+      registeredEmail: this.trialState.registeredEmail,
+      includesAllTiers: true,
     };
+  }
+
+  private hasFullTrialAccess(): boolean {
+    // Active 14-day registered trial unlocks Basis, Standaard & Professional;
+    // when Master admin explicitly tests Basis/Standaard lock states, respect activeMode.
+    if (this.masterAccountActive) return false;
+    const trial = this.getTrialStatus();
+    return Boolean(trial.isActive && trial.registeredEmail);
   }
 
   public isBetaAllAccess(): boolean {
     return this.activeMode === 'beta_all_access';
   }
 
-  /**
-   * Returns true if the given soundscape is NOT part of the Basic free core (and therefore bears the Pro badge)
-   */
   public isProFeatureSoundscape(soundscapeId: string): boolean {
     return !CORE_BASIS_SOUNDSCAPE_IDS.includes(soundscapeId);
   }
 
-  /**
-   * Returns true if the given menu item is NOT part of the Basic core (and therefore bears the Pro badge)
-   */
   public isProFeatureMenu(menuId: string): boolean {
     return !BASIS_MENU_ITEM_IDS.includes(menuId);
   }
 
-  /**
-   * Evaluates whether a soundscape is currently unlocked under the active subscription mode.
-   */
   public isSoundscapeAllowed(soundscapeId: string, categoryIndex: number = 0): boolean {
     if (this.activeMode === 'beta_all_access' || this.activeMode === 'professional') {
+      return true;
+    }
+    if (this.hasFullTrialAccess()) {
       return true;
     }
     if (this.activeMode === 'basis') {
@@ -261,16 +445,16 @@ class SubscriptionTierService {
     }
     if (this.activeMode === 'standaard') {
       if (CORE_BASIS_SOUNDSCAPE_IDS.includes(soundscapeId)) return true;
-      return categoryIndex >= 0 && categoryIndex < 4; // 4 extra + 1 core = 5 per category
+      return categoryIndex >= 0 && categoryIndex < 4;
     }
     return true;
   }
 
-  /**
-   * Evaluates whether a menu module is unlocked under the active subscription mode.
-   */
   public isMenuAllowed(menuId: string): boolean {
     if (this.activeMode === 'beta_all_access' || this.activeMode === 'professional') {
+      return true;
+    }
+    if (this.hasFullTrialAccess()) {
       return true;
     }
     if (this.activeMode === 'standaard') {
@@ -280,6 +464,7 @@ class SubscriptionTierService {
   }
 
   public isRadioDeckAllowed(): boolean {
+    if (this.hasFullTrialAccess()) return true;
     return this.activeMode === 'beta_all_access' || this.activeMode === 'professional';
   }
 
@@ -296,12 +481,20 @@ class SubscriptionTierService {
   }
 
   public getHeaderBadgeLabel(): string {
+    if (this.masterAccountActive && this.activeMode === 'professional') {
+      return 'PRO · Master';
+    }
+    if (this.partnerLicense && !this.masterAccountActive) {
+      return 'PRO · Partner';
+    }
     const trial = this.getTrialStatus();
     if (this.activeMode === 'beta_all_access') return 'Beta Alles Vrij';
     if (this.activeMode === 'basis') {
-      if (trial.isActive) return `Proef: ${trial.daysRemaining}d ${trial.hoursRemaining}u`;
-      if (trial.isExpired) return 'Basis (Proef verlopen)';
-      return 'Basis';
+      if (trial.isActive && trial.registeredEmail) {
+        return `14d Proef (PRO): ${trial.daysRemaining}d ${trial.hoursRemaining}u`;
+      }
+      if (trial.isExpired) return 'Basis (€ 2,99/mnd)';
+      return 'Basis (€ 1,99 actie)';
     }
     if (this.activeMode === 'standaard') return 'Standaard';
     return 'Professional';

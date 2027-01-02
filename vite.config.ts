@@ -13,7 +13,7 @@ export default defineConfig(() => {
     },
     build: {
       outDir: 'dist',
-      sourcemap: true,
+      sourcemap: false,
       chunkSizeWarningLimit: 2500,
       rollupOptions: {
         onwarn(warning, warn) {

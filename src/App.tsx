@@ -64,6 +64,7 @@ import {  AutonomousRadioModal } from './components/AutonomousRadioModal';
 import {  SynchronizedListeningModal } from './components/SynchronizedListeningModal';
 import {  SyncListeningFloatingBar } from './components/SyncListeningFloatingBar';
 import {  SubscriptionTierModal } from './components/SubscriptionTierModal';
+import {  MasterAccountModal } from './components/MasterAccountModal';
 import {  ProBadge } from './components/ProBadge';
 import {  ScrollingMarqueeTitle } from './components/ScrollingMarqueeTitle';
 import {  syncListeningService } from './services/syncListeningService';
@@ -78,6 +79,7 @@ import {  activityRecognitionService } from './services/activityRecognitionServi
 import {  autonomousRadioService } from './services/autonomousRadioService';
 import {  localAiNeuroEngine } from './services/localAiNeuroEngine';
 import {  subscriptionTierService } from './services/subscriptionTierService';
+import {  masterAuthService } from './services/masterAuthService';
 import {  ActiveAppAccessMode } from './types/subscription';
 import { 
   AppTheme,
@@ -237,6 +239,7 @@ export default function App() {
   const [showBackupRestoreModal, setShowBackupRestoreModal] = useState<boolean>(false);
   const [showSyncListeningModal, setShowSyncListeningModal] = useState<boolean>(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false);
+  const [showMasterAccountModal, setShowMasterAccountModal] = useState<boolean>(false);
   const [lockedFeatureReason, setLockedFeatureReason] = useState<string | null>(null);
   const [accessMode, setAccessMode] = useState<ActiveAppAccessMode>(() =>
     subscriptionTierService.getActiveMode()
@@ -252,6 +255,7 @@ export default function App() {
     const unsubTier = subscriptionTierService.subscribe((mode) => {
       setAccessMode(mode);
     });
+    masterAuthService.refreshStatus();
     return () => unsubTier();
   }, []);
 
@@ -1555,6 +1559,11 @@ export default function App() {
             return;
           }
 
+          if (modal === "masterAccount") {
+            setShowMasterAccountModal(true);
+            return;
+          }
+
           // Preserve Main Menu open state so closing a submenu keeps the user in the Menu!
           if (modal === "profile") setShowProfileModal(true);
           if (modal === "tvDashboard") setShowTvDashboardModal(true);
@@ -1734,6 +1743,7 @@ export default function App() {
         }}
         initialProfile={activeProfile}
         onOpenBackupRestore={() => setShowBackupRestoreModal(true)}
+        onOpenMasterLogin={() => setShowMasterAccountModal(true)}
         isDarkTheme={isDarkTheme}
       />
 
@@ -1871,6 +1881,25 @@ export default function App() {
         }}
         isDarkTheme={isDarkTheme}
         lockedFeatureReason={lockedFeatureReason}
+        onOpenMasterLogin={() => setShowMasterAccountModal(true)}
+      />
+
+      {/* --- Hoofdaccount & Google Play Reviewer Login Modal --- */}
+      <MasterAccountModal
+        isOpen={showMasterAccountModal}
+        onClose={() => setShowMasterAccountModal(false)}
+        isDarkTheme={isDarkTheme}
+        onAuthenticated={() => {
+          if (showOnboardingModal) {
+            const completedProfile = profileService.updateProfile({
+              id: activeProfile.id,
+              isCompletedOnboarding: true,
+            });
+            setActiveProfile(completedProfile);
+            setShowOnboardingModal(false);
+          }
+          setLockedFeatureReason(null);
+        }}
       />
     </div>
   );
